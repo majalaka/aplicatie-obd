@@ -1,0 +1,15 @@
+{
+  "name": "OBD Platforma",
+  "short_name": "OBD",
+  "description": "Scanner OBD-II prin Bluetooth (ELM327): date live, grafice, coduri de eroare",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

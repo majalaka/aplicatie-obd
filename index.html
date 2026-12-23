@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>OBD Platforma</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#0b0f14;--bg2:#0e141b;--card:#141b23;--card2:#1b2430;--line:#243040;--tx:#e8eef5;--mu:#8798aa;--ac:#2fd4a7;--warn:#ffb020;--bad:#ff5468;--blue:#4aa8ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--bg2);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.3px}
+header h1 span{color:var(--ac)}
+.pill{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:5px 10px;font-size:12.5px;cursor:pointer;max-width:55vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:none}
+.dot.ok{background:var(--ac);box-shadow:0 0 8px var(--ac)}
+.dot.wait{background:var(--warn);animation:bl 1s infinite}
+.dot.demo{background:var(--blue)}
+@keyframes bl{50%{opacity:.3}}
+.hv{margin-left:auto;text-align:right;font-size:12px;color:var(--mu);line-height:1.25}
+.hv b{color:var(--tx);font-size:13px}
+main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.view{display:none;padding:12px 12px 28px;max-width:900px;margin:0 auto}
+.view.active{display:block}
+nav{display:flex;border-top:1px solid var(--line);background:var(--bg2);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mu);padding:7px 0 6px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav button.on{color:var(--ac)}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.bar h2{font-size:17px;margin:0 auto 0 0}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn.p{background:var(--ac);color:#04261c;border-color:var(--ac);font-weight:600}
+.btn.bad{background:#3a1820;border-color:#6b2533;color:#ffb3bf}
+.btn.sm{padding:5px 9px;font-size:13px}
+.btn.on{border-color:var(--ac);color:var(--ac)}
+.btn:disabled{opacity:.45}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px 8px;position:relative;min-height:128px;display:flex;flex-direction:column;overflow:hidden}
+.tile.wide{grid-column:1/-1}
+.tile.stale{opacity:.55}
+.tile .tn{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile svg.ga{width:100%;max-height:120px;margin-top:2px}
+.tile.wide svg.ga{max-height:150px}
+.ga .bg{stroke:#263241;stroke-width:8;fill:none;stroke-linecap:round}
+.ga .fg{stroke:var(--ac);stroke-width:8;fill:none;stroke-linecap:round;transition:stroke-dasharray .12s linear}
+.ga .fg.w{stroke:var(--warn)}
+.ga .gv{fill:var(--tx);font-size:19px;font-weight:700;text-anchor:middle}
+.ga .gu{fill:var(--mu);font-size:9px;text-anchor:middle}
+.tile .big{font-size:32px;font-weight:700;margin-top:6px;letter-spacing:-.5px}
+.tile.wide .big{font-size:40px}
+.tile .big small{font-size:13px;color:var(--mu);font-weight:500;margin-left:4px}
+.tile canvas.spark{width:100%;height:38px;margin-top:auto}
+.tile .tm{font-size:11px;color:var(--mu);margin-top:2px;display:flex;justify-content:space-between}
+.tile .ed{position:absolute;inset:0;background:rgba(11,15,20,.82);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:6px}
+.tile .ed button{background:var(--card2);border:1px solid var(--line);border-radius:9px;width:40px;height:36px;cursor:pointer}
+.tile .ed button.bad{color:var(--bad)}
+.tile.add{align-items:center;justify-content:center;border-style:dashed;color:var(--mu);cursor:pointer;font-size:14px}
+.tile.add b{font-size:34px;font-weight:300;color:var(--ac)}
+.cpanel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 4px;margin-bottom:8px}
+.ch{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:3px}
+.ch .cn{color:var(--mu);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch b{font-size:16px}
+.ch .cu{color:var(--mu);font-size:12px;min-width:28px}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.x{background:none;border:0;color:var(--mu);cursor:pointer;font-size:14px;padding:2px 4px}
+.cpanel canvas{width:100%;display:block;touch-action:pan-y}
+.legend .ch{padding:4px 2px;border-top:1px solid var(--line);margin:0}
+.empty{color:var(--mu);text-align:center;padding:36px 16px;border:1px dashed var(--line);border-radius:14px;line-height:1.5}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;padding:7px 10px;font-size:13px;color:var(--mu);cursor:pointer}
+.seg button.on{background:var(--card2);color:var(--ac)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .rn{flex:1;min-width:0}
+.row .rn div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rn small{color:var(--mu);font-size:11px}
+.row .rv{text-align:right;white-space:nowrap}
+.row .rv b{font-size:16px}
+.row .rv span{color:var(--mu);font-size:12px;margin-left:3px}
+.row.stale .rv{opacity:.45}
+.row.click{cursor:pointer}
+.ic{background:var(--card2);border:1px solid var(--line);border-radius:8px;width:34px;height:32px;cursor:pointer;color:var(--mu);flex:none;font-size:14px}
+.ic.on{color:var(--ac);border-color:var(--ac)}
+input[type=text],input[type=number],input[type=password],input[type=search],select{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--ac)}
+label.f{display:block;margin:10px 0 4px;font-size:13px;color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:15px}
+.muted{color:var(--mu);font-size:13px}
+.dtc{display:flex;gap:10px;padding:10px;border-bottom:1px solid var(--line);align-items:flex-start}
+.dtc:last-child{border-bottom:0}
+.dtc .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:16px;background:#2a1a10;color:var(--warn);border-radius:7px;padding:3px 7px;flex:none}
+.dtc .code.perm{background:#2a1018;color:var(--bad)}
+.dtc .code.pend{background:#10202a;color:var(--blue)}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mu);margin-right:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
+.kv div:nth-child(odd){color:var(--mu)}
+.kv div:nth-child(even){word-break:break-all}
+.mil{display:flex;align-items:center;gap:12px}
+.mil .lamp{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#1f2a36;color:var(--mu)}
+.mil .lamp.on{background:#ffb02022;color:var(--warn);box-shadow:0 0 18px #ffb02055}
+.term{background:#05080b;border:1px solid var(--line);border-radius:10px;padding:8px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;height:48vh;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.term .o{color:var(--ac)}.term .e{color:var(--bad)}.term .i{color:var(--mu)}
+.perf{text-align:center;padding:18px 8px}
+.perf .sp{font-size:64px;font-weight:800;letter-spacing:-2px}
+.perf .tm{font-size:44px;font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums}
+.ok{color:var(--ac)}.bd{color:var(--bad)}.wn{color:var(--warn)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal.on{display:flex}
+#modal .sheet{background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:86vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#modal .mh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+#modal .mh h3{margin:0;font-size:16px;flex:1}
+#modal .mb{overflow:auto;padding:10px 14px 14px}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#22303f;border:1px solid var(--line);padding:9px 14px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#04261c}
+.chk.on{background:var(--ac);border-color:var(--ac)}
+.menu .row{cursor:pointer;padding:13px 12px}
+.menu .row:after{content:"›";color:var(--mu);font-size:20px}
+.sw2{position:relative;width:46px;height:27px;flex:none}
+.sw2 input{display:none}
+.sw2 span{position:absolute;inset:0;background:#2a3644;border-radius:20px;transition:.2s;cursor:pointer}
+.sw2 span:after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.2s}
+.sw2 input:checked+span{background:var(--ac)}
+.sw2 input:checked+span:after{left:22px}
+.rec{color:var(--bad);animation:bl 1s infinite}
+.cbar{display:none;align-items:center;gap:8px;padding:8px 12px;background:#1d1a10;border-bottom:1px solid #4a3d14;font-size:13.5px}
+.cbar.on{display:flex}.cbar span{flex:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>OBD<span>●</span></h1>
+  <div class="pill" id="pill"><div class="dot" id="dot"></div><span id="stx">Pornire...</span></div>
+  <div class="hv"><div><b id="hvV">—</b> V</div><div><span id="hvR">0</span> cereri/s</div></div>
+</header>
+<div class="cbar" id="connBar"><span>Adaptorul OBD nu e conectat</span><button class="btn sm p" id="cbGo">Conectează Bluetooth</button><button class="btn sm" id="cbDemo">Demo</button></div>
+
+<main id="main">
+  <section class="view active" id="v-live">
+    <div class="bar"><h2>Live</h2><span id="recBadge"></span><button class="btn sm" id="bEdit">Editează</button></div>
+    <div class="grid" id="dash"></div>
+  </section>
+
+  <section class="view" id="v-chart">
+    <div class="bar">
+      <h2>Grafic</h2>
+      <button class="btn sm" id="bPause">⏸ Pauză</button>
+      <button class="btn sm p" id="bChartAdd">+ Semnale</button>
+    </div>
+    <div class="bar">
+      <div class="seg" id="segMode"><button data-v="stack">Separat</button><button data-v="over">Suprapus</button></div>
+      <div class="seg" id="segWin"><button data-v="15">15s</button><button data-v="30">30s</button><button data-v="60">1m</button><button data-v="120">2m</button><button data-v="300">5m</button><button data-v="600">10m</button></div>
+    </div>
+    <div id="chartBox"></div>
+    <div class="muted" style="margin-top:6px">Atinge/trage pe grafic ca să vezi valorile într-un punct. Pune pauză ca să îngheți imaginea.</div>
+  </section>
+
+  <section class="view" id="v-all">
+    <div class="bar"><h2>Toate datele</h2><span class="muted" id="allCnt"></span></div>
+    <div class="bar"><input type="search" id="allQ" placeholder="Caută senzor..."></div>
+    <div class="list" id="allList"></div>
+  </section>
+
+  <section class="view" id="v-dtc">
+    <div class="bar"><h2>Coduri de eroare</h2></div>
+    <div class="card mil"><div class="lamp" id="milLamp">!</div><div><div id="milTx"><b>Stare MIL necunoscută</b></div><div class="muted" id="milSub">Apasă „Citește coduri”.</div></div></div>
+    <div class="bar">
+      <button class="btn p" id="bDtcRead">Citește coduri</button>
+      <button class="btn" id="bFreeze">Freeze frame</button>
+      <button class="btn bad" id="bDtcClear">Șterge coduri</button>
+    </div>
+    <div id="dtcOut"></div>
+  </section>
+
+  <section class="view" id="v-more"></section>
+</main>
+
+<nav id="nav">
+  <button data-v="live" class="on"><svg viewBox="0 0 24 24"><path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.4"/></svg>Live</button>
+  <button data-v="chart"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 16l5-6 4 4 7-9"/></svg>Grafic</button>
+  <button data-v="all"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Toate</button>
+  <button data-v="dtc"><svg viewBox="0 0 24 24"><path d="M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3z"/><path d="M12 7v4M12 14v.5"/></svg>Erori</button>
+  <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mai mult</button>
+</nav>
+
+<div id="modal"><div class="sheet"><div class="mh"><h3 id="mT"></h3><button class="btn sm" id="mX">Închide</button></div><div class="mb" id="mB"></div></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// =====================================================================
+//  Utilitare
+// =====================================================================
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const hx2=n=>(n&255).toString(16).toUpperCase().padStart(2,'0');
+const hexB=s=>{const a=[];for(let i=0;i+1<s.length;i+=2)a.push(parseInt(s.substr(i,2),16));return a};
+const bHex=a=>a.map(hx2).join('');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ascii=a=>a.map(c=>c>=32&&c<127?String.fromCharCode(c):'').join('').trim();
+const u16=(b,i)=>b[i]*256+b[i+1];
+const s16=(b,i)=>{const v=u16(b,i);return v>32767?v-65536:v};
+const u32=(b,i)=>((b[i]<<24)>>>0)+(b[i+1]<<16)+(b[i+2]<<8)+b[i+3];
+const now=()=>Date.now();
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+let toastT;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+const LS={get(k,d){try{const v=localStorage.getItem('obd.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('obd.'+k,JSON.stringify(v))}catch(e){}}};
+
+const cfg=Object.assign({
+  dash:['p0C','p0D','p05','p04','d_lph','p42','p0F','p11'],dstyle:{},dwide:{},
+  chart:['p0C','p0D'],chartMode:'stack',win:60,fixedY:false,
+  fuel:'benzina',disp:1.6,ve:85,csv:'ro',custom:[],elmProto:0
+},LS.get('cfg',{}));
+const saveCfg=()=>LS.set('cfg',cfg);
+
+// =====================================================================
+//  Definitii PID-uri OBD-II Mode 01 (SAE J1979)
+//  b = octetii de date dupa "41 PID"   (A=b[0], B=b[1], ...)
+// =====================================================================
+const PIDS={}, SIG={};
+const T40=b=>b[0]-40, PCT=b=>b[0]/2.55, TRIM=b=>(b[0]-128)/1.28, TQ=b=>b[0]-125;
+const FSS={1:'Buclă deschisă (rece)',2:'Buclă închisă',4:'Buclă deschisă (sarcină/decel.)',8:'Buclă deschisă (defect)',16:'Buclă închisă (defect senzor)'};
+const OBDSTD={1:'OBD-II (CARB)',2:'OBD (EPA)',3:'OBD + OBD-II',4:'OBD-I',5:'Fără OBD',6:'EOBD (Europa)',7:'EOBD + OBD-II',8:'EOBD + OBD',9:'EOBD + OBD + OBD-II',10:'JOBD',11:'JOBD + OBD-II',12:'JOBD + EOBD',13:'JOBD + EOBD + OBD-II',17:'EMD',18:'EMD+',19:'HD OBD-C',20:'HD OBD',21:'WWH OBD',23:'HD EOBD-I',24:'HD EOBD-I N',25:'HD EOBD-II',26:'HD EOBD-II N',28:'OBDBr-1',29:'OBDBr-2',30:'KOBD',31:'IOBD I',32:'IOBD II',33:'HD EOBD-IV'};
+const FTYPE={1:'Benzină',2:'Metanol',3:'Etanol',4:'Motorină',5:'GPL',6:'GNC',7:'Propan',8:'Electric',9:'Bifuel benzină',10:'Bifuel metanol',11:'Bifuel etanol',12:'Bifuel GPL',13:'Bifuel GNC',14:'Bifuel propan',15:'Bifuel electric',16:'Bifuel benzină/electric',17:'Hibrid benzină',18:'Hibrid etanol',19:'Hibrid motorină',20:'Hibrid electric',21:'Hibrid mixt',22:'Hibrid regenerativ',23:'Bifuel motorină'};
+const o2n=i=>'B'+(i<4?1:2)+'S'+(i%4+1);
+
+function P(pid,list){
+  PIDS[pid]={pid,sigs:list.map((s,i)=>{
+    const k='p'+hx2(pid)+(i?'_'+i:'');
+    const g={k,type:'pid',pid,n:s[0],u:s[1],min:s[2],max:s[3],f:s[4],d:s[5],fmt:s[6]};
+    if(g.d==null)g.d=Math.max(Math.abs(g.max),Math.abs(g.min))>=200?0:1;
+    return SIG[k]=g;
+  })};
+}
+P(0x01,[['MIL (check engine)','',0,1,b=>b[0]>>7,0,v=>v?'APRINS':'stins'],['Nr. coduri eroare','',0,20,b=>b[0]&127,0]]);
+P(0x03,[['Sistem combustibil','',0,16,b=>b[0],0,v=>FSS[v]||('cod '+v)]]);
+P(0x04,[['Sarcină motor','%',0,100,PCT]]);
+P(0x05,[['Temp. lichid răcire','°C',-40,130,T40,0]]);
+P(0x06,[['Corecție scurtă B1 (STFT)','%',-25,25,TRIM]]);
+P(0x07,[['Corecție lungă B1 (LTFT)','%',-25,25,TRIM]]);
+P(0x08,[['Corecție scurtă B2 (STFT)','%',-25,25,TRIM]]);
+P(0x09,[['Corecție lungă B2 (LTFT)','%',-25,25,TRIM]]);
+P(0x0A,[['Presiune combustibil','kPa',0,765,b=>b[0]*3]]);
+P(0x0B,[['Presiune admisie (MAP)','kPa',0,255,b=>b[0],0]]);
+P(0x0C,[['Turație motor','rpm',0,7000,b=>u16(b,0)/4,0]]);
+P(0x0D,[['Viteză','km/h',0,220,b=>b[0],0]]);
+P(0x0E,[['Avans aprindere','°',-20,50,b=>b[0]/2-64]]);
+P(0x0F,[['Temp. aer admisie','°C',-40,100,T40,0]]);
+P(0x10,[['Debit aer (MAF)','g/s',0,200,b=>u16(b,0)/100,1]]);
+P(0x11,[['Poziție clapetă','%',0,100,PCT]]);
+for(let i=0;i<8;i++)P(0x14+i,[['Sondă O2 '+o2n(i)+' tensiune','V',0,1.275,b=>b[0]/200,3],['Sondă O2 '+o2n(i)+' corecție','%',-25,25,b=>b[1]===255?NaN:(b[1]-128)/1.28]]);
+P(0x1C,[['Standard OBD','',0,40,b=>b[0],0,v=>OBDSTD[v]||('cod '+v)]]);
+P(0x1F,[['Timp de la pornire','s',0,3600,b=>u16(b,0),0]]);
+P(0x21,[['Distanță cu MIL aprins','km',0,1000,b=>u16(b,0),0]]);
+P(0x22,[['Presiune rampă (rel. vacuum)','kPa',0,5177,b=>u16(b,0)*0.079,1]]);
+P(0x23,[['Presiune rampă combustibil','bar',0,2000,b=>u16(b,0)/10,0]]);
+for(let i=0;i<8;i++)P(0x24+i,[['Lambda '+o2n(i),'λ',0.5,1.5,b=>u16(b,0)*2/65536,3],['Lambda '+o2n(i)+' tensiune','V',0,8,b=>u16(b,2)*8/65536,3]]);
+P(0x2C,[['EGR comandat','%',0,100,PCT]]);
+P(0x2D,[['Eroare EGR','%',-100,100,TRIM]]);
+P(0x2E,[['Purjare EVAP comandată','%',0,100,PCT]]);
+P(0x2F,[['Nivel combustibil','%',0,100,PCT,0]]);
+P(0x30,[['Încălziri de la ștergere coduri','',0,255,b=>b[0],0]]);
+P(0x31,[['Distanță de la ștergere coduri','km',0,65535,b=>u16(b,0),0]]);
+P(0x32,[['Presiune vapori EVAP','Pa',-8192,8192,b=>s16(b,0)/4,1]]);
+P(0x33,[['Presiune barometrică','kPa',0,255,b=>b[0],0]]);
+for(let i=0;i<8;i++)P(0x34+i,[['Lambda '+o2n(i)+' (curent)','λ',0.5,1.5,b=>u16(b,0)*2/65536,3],['Curent sondă '+o2n(i),'mA',-128,128,b=>u16(b,2)/256-128,2]]);
+P(0x3C,[['Temp. catalizator B1S1','°C',-40,1000,b=>u16(b,0)/10-40,0]]);
+P(0x3D,[['Temp. catalizator B2S1','°C',-40,1000,b=>u16(b,0)/10-40,0]]);
+P(0x3E,[['Temp. catalizator B1S2','°C',-40,1000,b=>u16(b,0)/10-40,0]]);
+P(0x3F,[['Temp. catalizator B2S2','°C',-40,1000,b=>u16(b,0)/10-40,0]]);
+P(0x42,[['Tensiune modul control','V',10,16,b=>u16(b,0)/1000,2]]);
+P(0x43,[['Sarcină absolută','%',0,100,b=>u16(b,0)*100/255,1]]);
+P(0x44,[['Lambda comandat','λ',0,2,b=>u16(b,0)*2/65536,3]]);
+P(0x45,[['Poziție relativă clapetă','%',0,100,PCT]]);
+P(0x46,[['Temp. ambientală','°C',-40,60,T40,0]]);
+P(0x47,[['Poziție clapetă B','%',0,100,PCT]]);
+P(0x48,[['Poziție clapetă C','%',0,100,PCT]]);
+P(0x49,[['Poziție pedală D','%',0,100,PCT]]);
+P(0x4A,[['Poziție pedală E','%',0,100,PCT]]);
+P(0x4B,[['Poziție pedală F','%',0,100,PCT]]);
+P(0x4C,[['Clapetă comandată','%',0,100,PCT]]);
+P(0x4D,[['Timp cu MIL aprins','min',0,65535,b=>u16(b,0),0]]);
+P(0x4E,[['Timp de la ștergere coduri','min',0,65535,b=>u16(b,0),0]]);
+P(0x51,[['Tip combustibil','',0,30,b=>b[0],0,v=>FTYPE[v]||('cod '+v)]]);
+P(0x52,[['Procent etanol','%',0,100,PCT]]);
+P(0x53,[['Presiune absolută vapori EVAP','kPa',0,330,b=>u16(b,0)/200,2]]);
+P(0x55,[['Corecție scurtă O2 sec. B1','%',-25,25,TRIM],['Corecție scurtă O2 sec. B3','%',-25,25,b=>(b[1]-128)/1.28]]);
+P(0x56,[['Corecție lungă O2 sec. B1','%',-25,25,TRIM],['Corecție lungă O2 sec. B3','%',-25,25,b=>(b[1]-128)/1.28]]);
+P(0x59,[['Presiune rampă (absolută)','bar',0,2000,b=>u16(b,0)/100,1]]);
+P(0x5A,[['Poziție relativă pedală','%',0,100,PCT]]);
+P(0x5B,[['Baterie hibrid','%',0,100,PCT]]);
+P(0x5C,[['Temp. ulei motor','°C',-40,150,T40,0]]);
+P(0x5D,[['Avans injecție','°',-30,30,b=>u16(b,0)/128-210,2]]);
+P(0x5E,[['Debit combustibil (ECU)','L/h',0,30,b=>u16(b,0)/20,2]]);
+P(0x61,[['Cuplu cerut de șofer','%',0,100,TQ,0]]);
+P(0x62,[['Cuplu actual motor','%',0,100,TQ,0]]);
+P(0x63,[['Cuplu de referință','Nm',0,1000,b=>u16(b,0),0]]);
+P(0x66,[['MAF senzor A','g/s',0,200,b=>u16(b,1)/32,1],['MAF senzor B','g/s',0,200,b=>u16(b,3)/32,1]]);
+P(0x67,[['Temp. lichid răcire senzor 1','°C',-40,130,b=>b[1]-40,0],['Temp. lichid răcire senzor 2','°C',-40,130,b=>b[2]-40,0]]);
+P(0x68,[['Temp. aer admisie senzor 1','°C',-40,100,b=>b[1]-40,0],['Temp. aer admisie senzor 2','°C',-40,100,b=>b[2]-40,0]]);
+P(0x6B,[['Temp. gaze EGR','°C',-40,600,b=>b[1]-40,0]]);
+P(0x6F,[['Presiune intrare compresor turbo','kPa',0,255,b=>b[1],0]]);
+P(0x70,[['Presiune boost comandată','kPa',0,350,b=>u16(b,1)*0.03125,0],['Presiune boost actuală','kPa',0,350,b=>u16(b,3)*0.03125,0]]);
+P(0x73,[['Presiune evacuare','kPa',0,300,b=>u16(b,1)*0.01,1]]);
+P(0x74,[['Turație turbo','rpm',0,250000,b=>u16(b,1)*10,0]]);
+P(0x75,[['Temp. intrare compresor turbo','°C',-40,200,b=>b[1]-40,0]]);
+P(0x77,[['Temp. intercooler','°C',-40,200,b=>b[1]-40,0]]);
+P(0x78,[1,2,3,4].map(s=>['EGT banc 1 senzor '+s,'°C',-40,1000,b=>u16(b,2*s-1)/10-40,0]));
+P(0x79,[1,2,3,4].map(s=>['EGT banc 2 senzor '+s,'°C',-40,1000,b=>u16(b,2*s-1)/10-40,0]));
+P(0x7A,[['DPF B1 presiune diferențială','kPa',-5,50,b=>s16(b,1)*0.01,2]]);
+P(0x7B,[['DPF B2 presiune diferențială','kPa',-5,50,b=>s16(b,1)*0.01,2]]);
+P(0x7C,[['Temp. intrare DPF','°C',-40,1000,b=>u16(b,1)/10-40,0],['Temp. ieșire DPF','°C',-40,1000,b=>u16(b,3)/10-40,0]]);
+P(0x7F,[['Timp total funcționare motor','h',0,50000,b=>u32(b,1)/3600,1]]);
+P(0x83,[['Senzor NOx 1','ppm',0,3000,b=>u16(b,1),0]]);
+P(0x84,[['Temp. suprafață galerie','°C',-40,200,T40,0]]);
+P(0x85,[['Nivel AdBlue','%',0,100,b=>b[5]/2.55,0]]);
+P(0x8E,[['Cuplu de frecare motor','%',0,100,TQ,0]]);
+P(0xA2,[['Masă combustibil / cilindru','mg/cursă',0,200,b=>u16(b,0)/32,1]]);
+P(0xA4,[['Treaptă de viteză','',0,10,b=>b[1]>>4,0]]);
+P(0xA6,[['Odometru (ECU)','km',0,999999,b=>u32(b,0)/10,1]]);
+
+// ---------- valori calculate ----------
+const FUEL={benzina:{n:'Benzină',afr:14.7,dens:745},diesel:{n:'Motorină',afr:14.5,dens:832},gpl:{n:'GPL',afr:15.5,dens:540},e85:{n:'E85',afr:9.8,dens:785}};
+let SUP=new Set(), supKnown=false;
+const has=p=>!supKnown||SUP.has(p);
+function fresh(k){const v=VAL[k];return v&&now()-v.t<4000?v.v:null}
+function lph(){
+  const F=FUEL[cfg.fuel]||FUEL.benzina;
+  if(SUP.has(0x5E))return fresh('p5E');
+  let maf=fresh('p10');
+  if(maf==null&&!(supKnown&&SUP.has(0x10))){
+    const map=fresh('p0B'),rpm=fresh('p0C'),iat=fresh('p0F');
+    if(map==null||rpm==null||iat==null)return null;
+    maf=map*1000/(287.05*(iat+273.15))*(cfg.disp/1000)*(rpm/120)*(cfg.ve/100)*1000;   // speed-density
+  }
+  if(maf==null)return null;
+  let lam=fresh('p44');
+  if(lam==null){if(cfg.fuel==='diesel')return null;lam=1}
+  if(lam<0.5)lam=0.5;
+  return maf/(F.afr*lam)*3600/F.dens;
+}
+function lphNeeds(){
+  if(SUP.has(0x5E))return['p5E'];
+  const lam=SUP.has(0x44)?['p44']:[];
+  if(cfg.fuel==='diesel'&&!lam.length)return null;
+  if(has(0x10))return['p10',...lam];
+  if(has(0x0B)&&has(0x0C)&&has(0x0F))return['p0B','p0C','p0F',...lam];
+  return null;
+}
+const trip={dist:0,fuel:0,last:0};
+const DER=[
+  {k:'d_lph',n:'Consum instant',u:'L/h',min:0,max:20,d:2,needs:lphNeeds,calc:lph},
+  {k:'d_l100',n:'Consum instant',u:'L/100km',min:0,max:30,d:1,needs:()=>{const n=lphNeeds();return n&&has(0x0D)?[...n,'p0D']:null},calc:()=>{const l=lph(),s=fresh('p0D');return l==null||s==null||s<6?null:Math.min(99.9,l/s*100)}},
+  {k:'d_avg',n:'Consum mediu (sesiune)',u:'L/100km',min:0,max:30,d:1,needs:()=>{const n=lphNeeds();return n&&has(0x0D)?[...n,'p0D']:null},calc:()=>trip.dist>0.2?trip.fuel/trip.dist*100:null},
+  {k:'d_fuel',n:'Combustibil consumat (sesiune)',u:'L',min:0,max:50,d:2,needs:lphNeeds,calc:()=>trip.fuel},
+  {k:'d_trip',n:'Distanță (sesiune)',u:'km',min:0,max:500,d:2,needs:()=>has(0x0D)?['p0D']:null,calc:()=>trip.dist},
+  {k:'d_boost',n:'Presiune turbo (MAP − atm.)',u:'bar',min:-1,max:2.5,d:2,needs:()=>has(0x0B)?['p0B',...(SUP.has(0x33)?['p33']:[])]:null,calc:()=>{const m=fresh('p0B');if(m==null)return null;return(m-(fresh('p33')??101.3))/100}},
+  {k:'d_nm',n:'Cuplu motor',u:'Nm',min:0,max:500,d:0,needs:()=>SUP.has(0x62)&&SUP.has(0x63)?['p62','p63']:null,calc:()=>{const p=fresh('p62'),r=fresh('p63');return p==null||r==null?null:p*r/100}},
+  {k:'d_cp',n:'Putere estimată',u:'CP',min:0,max:300,d:0,needs:()=>SUP.has(0x62)&&SUP.has(0x63)?['p62','p63','p0C']:null,calc:()=>{const p=fresh('p62'),r=fresh('p63'),n=fresh('p0C');return p==null||r==null||n==null?null:Math.max(0,p*r/100*n/9549*1.36)}},
+  {k:'d_afr',n:'Raport aer/combustibil (AFR)',u:':1',min:8,max:22,d:1,needs:()=>SUP.has(0x44)?['p44']:null,calc:()=>{const l=fresh('p44');return l==null?null:l*(FUEL[cfg.fuel]||FUEL.benzina).afr}},
+];
+DER.forEach(d=>{d.type='der';SIG[d.k]=d});
+
+// ---------- PID-uri custom (Mode 22 etc.) ----------
+function echoLen(q){const b=hexB(q);if(!b.length)return 0;return Math.min(b.length-1,(b[0]===0x22||b[0]===0x2E)?2:(b.length>1?1:0))}
+function compileCustom(c){
+  let fn=null;
+  try{fn=new Function('A','B','C','D','E','F','G','H','b','S','return ('+(c.f||'A')+');')}catch(e){fn=null}
+  const g={k:'c_'+c.id,type:'cust',c,n:c.n||'Custom',u:c.u||'',min:+c.min||0,max:+(c.max??100)||100,d:c.d??1};
+  g.f=b=>{if(!fn)return NaN;const d=b;const S=(v,bits=8)=>v>=(1<<(bits-1))?v-(1<<bits):v;return fn(d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d,S)};
+  SIG[g.k]=g;return g;
+}
+function loadCustom(){Object.keys(SIG).filter(k=>k.startsWith('c_')).forEach(k=>delete SIG[k]);cfg.custom.forEach(compileCustom)}
+loadCustom();
+
+// =====================================================================
+//  Valori + istoric
+// =====================================================================
+const VAL={};      // k -> {v,t,mn,mx,h:[[t,v]...]}
+const HIST_MS=10*60*1000;
+function setVal(k,v){
+  const t=now();let o=VAL[k];
+  if(!o)o=VAL[k]={v,t,mn:v,mx:v,h:[]};
+  o.v=v;o.t=t;if(v<o.mn)o.mn=v;if(v>o.mx)o.mx=v;o.fail=0;
+  o.h.push([t,v]);
+  if(o.h.length>50&&o.h[0][0]<t-HIST_MS){let i=0;while(i<o.h.length&&o.h[i][0]<t-HIST_MS)i++;o.h.splice(0,i)}
+  if(perf.on&&k==='p0D')perfSpeed(t,v);
+}
+function fmtV(s,v){if(v==null||!Number.isFinite(v))return'—';if(s.fmt)return s.fmt(v);return v.toFixed(s.d)}
+function sigAvailable(s){
+  if(!s)return false;
+  if(s.type==='pid')return !supKnown||SUP.has(s.pid);
+  if(s.type==='der')return !!s.needs();
+  return true;
+}
+
+// =====================================================================
+//  Conexiune: adaptor ELM327 prin Bluetooth LE (sau DEMO)
+// =====================================================================
+let demo=false;
+const st={esp:false,car:false,det:false,proto:'-',v:null,rate:0,fw:'',force:0,link:''};
+const ecus=new Set();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// Servicii BLE folosite de adaptoarele ELM327 (KONNWEI, Vgate, Vlink, clone)
+const BLE_SVC=['0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb',
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb'];
+const ELM_PROTO={1:'SAE J1850 PWM',2:'SAE J1850 VPW',3:'ISO 9141-2 (K-line)',4:'KWP2000 5-baud (K-line)',5:'KWP2000 rapid (K-line)',6:'CAN 11bit 500k',7:'CAN 29bit 500k',8:'CAN 11bit 250k',9:'CAN 29bit 250k',10:'SAE J1939'};
+const expectPrefix=q=>{const b=hexB(q);return hx2(b[0]+0x40)+bHex(b.slice(1,1+echoLen(q)))};
+
+const Elm={dev:null,rx:null,tx:null,buf:'',wait:null,ready:false,run:false,manual:false,
+  watch:[],g:0,wi:0,queue:[],can:true,ext:false,hdr:'',fast:true,okCnt:0,lastOk:0,lastV:0,ver:'',dec:new TextDecoder(),
+
+  async pick(){
+    if(!navigator.bluetooth)throw new Error('Browserul nu are Bluetooth. Pe Android folosește Chrome, pe iPhone browserul Bluefy.');
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BLE_SVC});
+    if(this.dev&&this.dev!==dev)this.stop();
+    this.dev=dev;this.manual=false;
+    if(!dev._obd){dev._obd=1;dev.addEventListener('gattserverdisconnected',()=>{if(this.dev===dev)this.onDisc()})}
+    await this.open();
+  },
+  async open(){
+    st.link='Conectez la '+(this.dev.name||'adaptor')+'...';updHdr();
+    const srv=await this.dev.gatt.connect();
+    let pair=null,anyRx=null,anyTx=null;
+    for(const s of await srv.getPrimaryServices()){
+      let ch;try{ch=await s.getCharacteristics()}catch(e){continue}
+      let rx=null,tx=null;
+      for(const c of ch){const p=c.properties;if(!rx&&(p.notify||p.indicate))rx=c;if(!tx&&(p.write||p.writeWithoutResponse))tx=c}
+      if(rx&&tx){pair=[rx,tx];break}
+      anyRx=anyRx||rx;anyTx=anyTx||tx;
+    }
+    if(!pair&&anyRx&&anyTx)pair=[anyRx,anyTx];
+    if(!pair){st.link='';updHdr();throw new Error('Nu găsesc canalul de date al adaptorului (e un adaptor ELM327 BLE?)')}
+    [this.rx,this.tx]=pair;
+    this.rx.addEventListener('characteristicvaluechanged',e=>this.onData(e.target.value));
+    await this.rx.startNotifications();
+    this.ready=true;st.esp=true;st.link='';st.car=false;this.hdr='';this.buf='';updHdr();
+    toast('Adaptor conectat: '+(this.dev.name||''));
+    await this.init();
+    this.loop();
+  },
+  onData(dv){
+    this.buf+=this.dec.decode(dv);
+    const i=this.buf.indexOf('>');
+    if(i>=0){const out=this.buf.slice(0,i);this.buf=this.buf.slice(i+1);if(this.wait)this.wait(out)}
+  },
+  async write(s){
+    const d=new TextEncoder().encode(s+'\r');
+    for(let i=0;i<d.length;i+=20){const c=d.slice(i,i+20);
+      if(this.tx.properties.writeWithoutResponse)await this.tx.writeValueWithoutResponse(c);else await this.tx.writeValue(c)}
+  },
+  cmd(s,ms=4000){
+    return new Promise(res=>{
+      if(!this.ready){res(null);return}
+      this.buf='';
+      const t=setTimeout(()=>{this.wait=null;res(null)},ms);
+      this.wait=x=>{clearTimeout(t);this.wait=null;res(x)};
+      this.write(s).catch(()=>{clearTimeout(t);this.wait=null;res(null)});
+    });
+  },
+  async init(){
+    await this.cmd('ATZ',3000);await sleep(500);this.buf='';
+    const v=(await this.cmd('ATI',1500))||'';const m=v.match(/ELM327\s*v?[\d.]+/i);this.ver=m?m[0]:'ELM327';
+    for(const c of['ATE0','ATL0','ATS0','ATH1','ATCAF1','ATAT1'])await this.cmd(c,1500);
+    this.fast=true;
+  },
+  async detect(){
+    st.det=true;this.status();
+    await this.cmd('ATSP'+(+cfg.elmProto||0).toString(16).toUpperCase(),1500);
+    const r=await this.cmd('0100',cfg.elmProto?8000:25000);
+    st.det=false;
+    if(r&&r.replace(/\s/g,'').includes('4100')){
+      const dp=((await this.cmd('ATDPN',1500))||'').replace(/[^0-9A-F]/gi,'').toUpperCase();
+      const n=parseInt(dp.replace(/^A(?=.)/,''),16)||0;
+      this.can=n>=6&&n<=9;this.ext=n===7||n===9;
+      this.hdr=this.can?(this.ext?'DB33F1':'7DF'):'';
+      st.proto=ELM_PROTO[n]||('protocol '+n);st.car=true;this.lastOk=now();
+    }else st.car=false;
+    this.status();
+  },
+  // transforma textul primit de la ELM in mesaje {e: ECU, d: hex}
+  parse(txt){
+    let msgs=[],err=null;const part={};
+    for(let l of(txt||'').split(/[\r\n]+/)){
+      l=l.replace(/\s/g,'').toUpperCase();if(!l)continue;
+      if(/^(SEARCHING|BUSINIT|OK$)/.test(l))continue;
+      if(/NODATA/.test(l)){err=err||'NO DATA (nesuportat)';continue}
+      if(!/^[0-9A-F]+$/.test(l)){err=l.replace(/\.+$/,'');continue}
+      if(this.can){
+        const il=this.ext?8:3;if(l.length<il+4)continue;
+        const e=l.slice(0,il),b=hexB(l.slice(il)),pci=b[0]>>4;
+        if(pci===0){const n=b[0]&15;msgs.push({e,d:bHex(b.slice(1,1+n))})}
+        else if(pci===1){part[e]={tot:((b[0]&15)<<8)|b[1],d:b.slice(2)}}
+        else if(pci===2&&part[e]){const p=part[e];p.d.push(...b.slice(1));if(p.d.length>=p.tot){msgs.push({e,d:bHex(p.d.slice(0,p.tot))});delete part[e]}}
+      }else{
+        const b=hexB(l);if(b.length<5)continue;            // 3 octeti antet + date + checksum
+        msgs.push({e:hx2(b[2]),d:bHex(b.slice(3,-1))});
+      }
+    }
+    for(const e in part)msgs.push({e,d:bHex(part[e].d.slice(0,part[e].tot))});
+    if(!this.can){   // K-line: coduri / VIN vin in mai multe mesaje -> le unim
+      const g={},out=[];
+      for(const m of msgs){const b=hexB(m.d);
+        if([0x43,0x47,0x4A,0x49].includes(b[0])){const k=m.e+':'+b[0]+(b[0]===0x49?':'+b[1]:'');
+          if(g[k])g[k].b.push(...b.slice(b[0]===0x49?3:1));else{g[k]={e:m.e,b:[...b]};out.push(g[k])}}
+        else out.push({e:m.e,b});}
+      msgs=out.map(x=>({e:x.e,d:bHex(x.b)}));
+    }
+    return{msgs,err:msgs.length?null:(err||'fără răspuns')};
+  },
+  mapHdr(to){
+    if(!this.ext)return to;
+    if(to==='7DF')return'DB33F1';
+    const n=parseInt(to,16);if(n>=0x7E0&&n<=0x7E7)return'DA'+hx2(0x10+n-0x7E0)+'F1';
+    return to.length>6?to.slice(-6):to;
+  },
+  mapRx(rx){
+    if(!this.ext)return rx;
+    const n=parseInt(rx,16);if(n>=0x7E8&&n<=0x7EF)return'18DAF1'+hx2(0x10+n-0x7E8);
+    return rx;
+  },
+  async exec(q,to,rx,fast){
+    to=(to||'7DF').toUpperCase();q=(q||'').toUpperCase();
+    if(!/^([0-9A-F]{2})+$/.test(q))return{msgs:[],err:'cerere invalidă'};
+    if(this.can){const h=this.mapHdr(to);if(h!==this.hdr){await this.cmd('ATSH'+h,1500);this.hdr=h}}
+    else if(to!=='7DF')return{msgs:[],err:'adresarea unui singur modul merge doar pe CAN'};
+    let s=q;
+    if(fast&&this.fast&&this.can&&to==='7DF'&&q.length===4&&q.startsWith('01'))s+='1';   // "1" = nu mai astepta alte module -> mult mai rapid
+    const txt=await this.cmd(s,6000);
+    if(txt==null)return{msgs:[],err:'timeout'};
+    const r=this.parse(txt);
+    if(s!==q&&!r.msgs.length&&r.err==='?'){this.fast=false;return this.exec(q,to,rx,false)}
+    if(to!=='7DF'){const want=this.mapRx((rx||(parseInt(to,16)+8).toString(16)).toUpperCase());r.msgs=r.msgs.filter(m=>m.e===want);if(!r.msgs.length&&!r.err)r.err='fără răspuns'}
+    return r;
+  },
+  async loop(){
+    if(this.run)return;this.run=true;
+    while(this.ready&&!demo){
+      try{
+        if(!st.car){await this.detect();if(!st.car){this.failQueue('mașina nu răspunde (contactul e pus?)');await sleep(3000);continue}}
+        if(this.queue.length){await this.doReq(this.queue.shift());continue}
+        const t=now();
+        if(t-this.lastV>4000){this.lastV=t;const v=await this.cmd('ATRV',1500);const m=v&&v.match(/(\d+(?:\.\d+)?)\s*V/i);if(m)st.v=+m[1];continue}
+        if(t-this.lastOk>6000){const r=await this.exec('0100','7DF','',false);
+          if(r.msgs.some(m=>m.d.startsWith('4100')))this.lastOk=now();else{st.car=false;toast('Mașina nu mai răspunde');this.status()}continue}
+        const N=this.watch.length;let it=null,idx=-1;
+        for(let k=0;k<N;k++){const i=(this.wi+k)%N;if(t>=(this.watch[i].skip||0)){it=this.watch[i];idx=i;this.wi=i+1;break}}
+        if(!it){await sleep(40);continue}
+        const g=this.g,r=await this.exec(it.q,it.to,it.rx,true);
+        if(g!==this.g)continue;
+        const want=expectPrefix(it.q),m=r.msgs.find(x=>x.d.startsWith(want));
+        if(m){it.fails=0;this.okCnt++;this.lastOk=now();onMsg({t:'w',g,i:idx,e:m.e,d:m.d})}
+        else if(++it.fails>=3){it.fails=0;it.skip=now()+5000;onMsg({t:'wf',g,i:idx})}
+      }catch(e){console.warn(e);await sleep(200)}
+    }
+    this.run=false;
+  },
+  async doReq(o){
+    const q=(o.q||'').toUpperCase();
+    if(q.startsWith('AT')){const x=await this.cmd(q,5000);if(/^AT(SH|SP|Z|D$|WS)/.test(q)){this.hdr='';if(!/^ATSH/.test(q))st.car=false}
+      onMsg({t:'r',tag:o.tag,m:[{e:'ELM',d:(x??'timeout').trim()}]});return}
+    const r=await this.exec(q,o.to,o.rx,false);
+    if(r.msgs.length)this.lastOk=now();
+    onMsg({t:'r',tag:o.tag,m:r.msgs,err:r.msgs.length?undefined:r.err});
+  },
+  failQueue(err){while(this.queue.length){const o=this.queue.shift();onMsg({t:'r',tag:o.tag,m:[],err})}},
+  handle(o){
+    if(o.c==='watch'){this.watch=o.items.map(x=>({...x,fails:0,skip:0}));this.g=o.g;this.wi=0}
+    else if(o.c==='req')this.queue.push(o);
+    else if(o.c==='detect'){st.car=false;this.status()}
+    else if(o.c==='proto'){cfg.elmProto=o.p;saveCfg();st.car=false;this.status()}
+    else if(o.c==='status')this.status();
+  },
+  status(){
+    const t=now();if(!this._rt||t-this._rt>=900){st.rate=this._rt?(this.okCnt-this._rc)*1000/(t-this._rt):0;this._rt=t;this._rc=this.okCnt}
+    onMsg({t:'st',conn:st.car,det:st.det,proto:st.proto,v:st.v,rate:st.rate,fw:this.ver,force:+cfg.elmProto||0});
+  },
+  onDisc(){
+    const was=this.ready;this.ready=false;st.esp=false;st.car=false;if(this.wait)this.wait(null);updHdr();
+    if(this.manual||demo||!was)return;
+    toast('Adaptor deconectat — reîncerc...');this.retry();
+  },
+  async retry(){for(let i=0;i<30&&!this.ready&&!this.manual&&!demo;i++){await sleep(2500);try{await this.open();return}catch(e){}}},
+  stop(){this.manual=true;this.ready=false;try{if(this.dev&&this.dev.gatt.connected)this.dev.gatt.disconnect()}catch(e){}st.esp=false;st.car=false;updHdr()},
+};
+setInterval(()=>{if(Elm.ready)Elm.status()},1000);
+function send(o){
+  if(demo){Sim.cmd(o);return true}
+  if(Elm.ready){Elm.handle(o);return true}
+  return false;
+}
+async function btConnect(){
+  try{if(demo)setDemo(false);await Elm.pick()}
+  catch(e){st.link='';updHdr();if(e.name!=='NotFoundError')toast(e.message,6000)}
+}
+let reqSeq=0,prevCar=false;const pend={};
+function req(q,o={}){
+  return new Promise(res=>{
+    const tag='r'+(++reqSeq);
+    const tm=setTimeout(()=>{delete pend[tag];res({m:[],err:'timeout'})},(o.win||1500)+6000);
+    pend[tag]=m=>{clearTimeout(tm);res(m)};
+    if(!send({c:'req',tag,q,to:o.to||'7DF',rx:o.rx||'',win:o.win||0})){clearTimeout(tm);delete pend[tag];res({m:[],err:'adaptorul nu e conectat'})}
+  });
+}
+function onMsg(m){
+  switch(m.t){
+    case 'st':{
+      const wasCar=prevCar;
+      Object.assign(st,{car:!!m.conn,det:!!m.det,proto:m.proto,v:m.v,rate:m.rate,fw:m.fw,ssid:m.ssid,sleep:m.sleep,force:m.force});
+      prevCar=st.car;if(st.car&&!wasCar)onCarConnected();
+      updHdr();break;}
+    case 'w':onWatch(m);break;
+    case 'wf':{if(m.g!==watchGen)break;const it=watchList[m.i];if(it)it.keys.forEach(k=>{if(VAL[k])VAL[k].fail=now()});break}
+    case 'r':{const f=pend[m.tag];if(f){delete pend[m.tag];(m.m||[]).forEach(x=>ecus.add(x.e));f(m)}termResp(m);break}
+    case 'log':termLog(m.m,'i');if(/Conectat|nu mai/.test(m.m))toast(m.m);break;
+  }
+}
+function updHdr(){
+  if(!st.car)prevCar=false;
+  const dot=$('#dot'),tx=$('#stx');
+  dot.className='dot';
+  if(demo){dot.classList.add('demo');tx.textContent='DEMO · simulare'}
+  else if(st.link){dot.classList.add('wait');tx.textContent=st.link}
+  else if(!st.esp){tx.textContent='Adaptor neconectat'}
+  else if(st.car){dot.classList.add('ok');tx.textContent='Conectat · '+(st.proto||'').replace('ISO 15765-4 ','')}
+  else{dot.classList.add('wait');tx.textContent=st.det?'Caut mașina...':'Mașina nu răspunde'}
+  const v=st.v??fresh('p42');
+  $('#hvV').textContent=v!=null?(+v).toFixed(1):'—';
+  $('#hvR').textContent=(st.rate||0).toFixed(0);
+  $('#connBar').classList.toggle('on',!demo&&!st.esp&&!st.link);
+}
+
+// ---------- descoperire PID-uri suportate ----------
+let discovering=false;
+async function onCarConnected(){
+  if(discovering)return;discovering=true;
+  const s=new Set();
+  for(let base=0;base<=0xE0;base+=0x20){
+    const r=await req('01'+hx2(base),{win:300});
+    let any=false;
+    for(const x of r.m||[]){const b=hexB(x.d);if(b[0]!==0x41||b[1]!==base)continue;any=true;
+      for(let i=0;i<32;i++)if(b[2+(i>>3)]&(0x80>>(i&7)))s.add(base+i+1)}
+    if(!any||!s.has(base+0x20))break;
+  }
+  discovering=false;
+  if(s.size){SUP=s;supKnown=true;LS.set('sup',[...s])}
+  toast('Mașină conectată · '+s.size+' PID-uri suportate');
+  lastWatchSig='';rebuildWatch();renderView();
+}
+
+// =====================================================================
+//  Lista de interogare (ce se citeste de la masina, in bucla)
+// =====================================================================
+let watchGen=0,watchList=[],lastWatchSig='';
+function neededKeys(){
+  const s=new Set();
+  if(perf.on){s.add('p0D');return s}
+  cfg.dash.forEach(k=>s.add(k));
+  cfg.chart.forEach(k=>s.add(k));
+  if(rec.on)rec.keys.forEach(k=>s.add(k));
+  if(view==='all')Object.values(SIG).forEach(g=>{if(g.type==='pid'&&sigAvailable(g))s.add(g.k)});
+  ['d_avg','d_trip','d_fuel'].forEach(k=>{if(SIG[k].needs())s.add(k)});
+  return s;
+}
+function rebuildWatch(){
+  const keys=neededKeys(),pids=new Set(),cust=new Set();
+  const addK=k=>{const g=SIG[k];if(!g)return;
+    if(g.type==='pid'){if(!supKnown||SUP.has(g.pid))pids.add(g.pid)}
+    else if(g.type==='cust')cust.add(g.c.id);
+    else if(g.type==='der'){const n=g.needs();if(n)n.forEach(addK)}};
+  keys.forEach(addK);
+  const list=[];
+  [...pids].sort((a,b)=>a-b).forEach(p=>{if(PIDS[p])list.push({type:'pid',pid:p,to:'7DF',q:'01'+hx2(p),keys:PIDS[p].sigs.map(s=>s.k)})});
+  cfg.custom.filter(c=>cust.has(c.id)).forEach(c=>list.push({type:'cust',c,to:c.to||'7E0',rx:c.rx||'',q:c.q,keys:['c_'+c.id]}));
+  // RPM si viteza de doua ori in bucla: se actualizeaza mai des
+  if(list.length>6)['0C','0D'].forEach(h=>{const it=list.find(x=>x.q==='01'+h);if(it)list.splice(Math.floor(list.length/2),0,it)});
+  const sig=JSON.stringify(list.map(x=>[x.to,x.rx||'',x.q]));
+  if(sig===lastWatchSig)return;
+  lastWatchSig=sig;watchGen++;watchList=list;
+  send({c:'watch',g:watchGen,items:list.map(x=>({to:x.to,rx:x.rx||'',q:x.q}))});
+}
+function onWatch(m){
+  if(m.g!==watchGen)return;
+  const it=watchList[m.i];if(!it)return;
+  const b=hexB(m.d);ecus.add(m.e);
+  if(it.type==='pid'){
+    if(b[0]!==0x41||b[1]!==it.pid)return;
+    const d=b.slice(2);
+    for(const s of PIDS[it.pid].sigs){let v;try{v=s.f(d)}catch(e){v=NaN}if(Number.isFinite(v))setVal(s.k,v)}
+  }else{
+    if(b[0]===0x7F)return;
+    const g=SIG['c_'+it.c.id];if(!g)return;
+    let v;try{v=g.f(b.slice(1+echoLen(it.c.q)))}catch(e){v=NaN}
+    if(Number.isFinite(v))setVal(g.k,v);
+  }
+}
+// valori calculate + integrare consum/distanta (5 Hz)
+setInterval(()=>{
+  const t=now();
+  if(trip.last){const dt=(t-trip.last)/3600000;const sp=fresh('p0D');const l=lph();
+    if(sp!=null)trip.dist+=sp*dt; if(l!=null)trip.fuel+=l*dt}
+  trip.last=t;
+  const keys=neededKeys();
+  DER.forEach(d=>{if(keys.has(d.k)||(rec.on&&rec.keys.includes(d.k))){const v=d.calc();if(v!=null&&Number.isFinite(v))setVal(d.k,v)}});
+},200);
+
+// =====================================================================
+//  Navigatie
+// =====================================================================
+let view='live';
+$$('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){
+  view=v;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $$('.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
+  if(v==='more'&&!moreSub)moreSub='menu';
+  renderView();rebuildWatch();$('#main').scrollTop=0;
+}
+function renderView(){
+  if(view==='live')renderDash();
+  else if(view==='chart')renderChart();
+  else if(view==='all')renderAll();
+  else if(view==='more')renderMore();
+}
+
+// =====================================================================
+//  LIVE - bord configurabil
+// =====================================================================
+let editMode=false;
+const GA_PATH='M 21.7 78.3 A 40 40 0 1 1 78.3 78.3';
+$('#bEdit').onclick=()=>{editMode=!editMode;$('#bEdit').textContent=editMode?'Gata':'Editează';$('#bEdit').classList.toggle('p',editMode);renderDash()};
+function tileStyle(k){const s=SIG[k];return cfg.dstyle[k]||(s.fmt||Math.abs(s.max-s.min)>5e4?'n':'g')}
+function renderDash(){
+  const g=$('#dash');g.innerHTML='';
+  cfg.dash=cfg.dash.filter(k=>SIG[k]);
+  cfg.dash.forEach((k,i)=>{
+    const s=SIG[k],sty=tileStyle(k);
+    const t=el('div','tile'+(cfg.dwide[k]?' wide':''));t.dataset.k=k;
+    t.innerHTML=`<div class="tn">${esc(s.n)}${s.type==='der'?' ⚙':''}</div>`+
+      (sty==='g'?`<svg class="ga" viewBox="0 0 100 84"><path class="bg" d="${GA_PATH}"/><path class="fg" d="${GA_PATH}" pathLength="100" stroke-dasharray="0 100" style="opacity:0"/><text class="gv" x="50" y="56">—</text><text class="gu" x="50" y="70">${esc(s.u)}</text></svg>`
+               :`<div class="big"><span>—</span><small>${esc(s.u)}</small></div><canvas class="spark"></canvas>`)+
+      `<div class="tm"><span class="mn"></span><span class="mx"></span></div>`+
+      (editMode?`<div class="ed"><button data-a="l">◀</button><button data-a="r">▶</button><button data-a="s" title="stil">◐</button><button data-a="w" title="lat">⇔</button><button data-a="x" class="bad">✕</button></div>`:'');
+    if(!sigAvailable(s)&&supKnown)t.classList.add('stale');
+    g.appendChild(t);
+    t.querySelectorAll('.ed button').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.a;
+      if(a==='x')cfg.dash.splice(i,1);
+      else if(a==='l'&&i>0)[cfg.dash[i-1],cfg.dash[i]]=[cfg.dash[i],cfg.dash[i-1]];
+      else if(a==='r'&&i<cfg.dash.length-1)[cfg.dash[i+1],cfg.dash[i]]=[cfg.dash[i],cfg.dash[i+1]];
+      else if(a==='s')cfg.dstyle[k]=sty==='g'?'n':'g';
+      else if(a==='w')cfg.dwide[k]=!cfg.dwide[k];
+      saveCfg();renderDash();rebuildWatch()});
+  });
+  const add=el('div','tile add','<b>+</b>Adaugă');add.onclick=()=>pickSignals('Adaugă pe bord',cfg.dash,sel=>{cfg.dash=sel;saveCfg();renderDash();rebuildWatch()});
+  g.appendChild(add);
+  updDash(true);
+}
+function updDash(force){
+  const t=now();
+  $$('#dash .tile[data-k]').forEach(tile=>{
+    const k=tile.dataset.k,s=SIG[k],o=VAL[k];
+    const stale=!o||t-o.t>4000;tile.classList.toggle('stale',stale&&(supKnown||!!o));
+    if(!o)return;
+    const txt=fmtV(s,o.v);
+    const gv=tile.querySelector('.gv');
+    if(gv){if(gv.textContent!==txt||force){gv.textContent=txt;
+        const pct=Math.max(0,Math.min(100,(o.v-s.min)/(s.max-s.min)*100));
+        const fg=tile.querySelector('.fg');fg.setAttribute('stroke-dasharray',pct.toFixed(1)+' 100');fg.style.opacity=pct<0.5?0:1;fg.classList.toggle('w',pct>90)}}
+    else{const sp=tile.querySelector('.big span');if(sp.textContent!==txt)sp.textContent=txt;drawSpark(tile.querySelector('canvas'),o,s)}
+    tile.querySelector('.mn').textContent=s.fmt?'':'min '+fmtV(s,o.mn);
+    tile.querySelector('.mx').textContent=s.fmt?'':'max '+fmtV(s,o.mx);
+  });
+}
+function sizeCv(cv,h){const dpr=window.devicePixelRatio||1;const w=cv.clientWidth;if(!w)return null;h=h||cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return{c,w,h}}
+function drawSpark(cv,o,s){
+  const z=sizeCv(cv);if(!z)return;const{c,w,h}=z;c.clearRect(0,0,w,h);
+  const t1=now(),t0=t1-30000;const pts=o.h.filter(p=>p[0]>=t0);if(pts.length<2)return;
+  let lo=Infinity,hi=-Infinity;pts.forEach(p=>{if(p[1]<lo)lo=p[1];if(p[1]>hi)hi=p[1]});if(hi-lo<1e-9){hi+=1;lo-=1}
+  c.beginPath();pts.forEach((p,i)=>{const x=(p[0]-t0)/30000*w,y=h-2-(p[1]-lo)/(hi-lo)*(h-4);i?c.lineTo(x,y):c.moveTo(x,y)});
+  c.strokeStyle='#2fd4a7';c.lineWidth=1.6;c.stroke();
+}
+
+// =====================================================================
+//  GRAFIC - oricate semnale, separat sau suprapus
+// =====================================================================
+const COLORS=['#2fd4a7','#4aa8ff','#ffb020','#ff5468','#b48cff','#ff8ad8','#7be05a','#ffd84a','#4de0ff','#ff9150','#a0b4c8','#e05aa0'];
+const colorOf=k=>COLORS[Math.max(0,cfg.chart.indexOf(k))%COLORS.length];
+let paused=false,pauseT=0,curFrac=null;
+$('#bPause').onclick=()=>{paused=!paused;pauseT=now();$('#bPause').textContent=paused?'▶ Continuă':'⏸ Pauză';$('#bPause').classList.toggle('on',paused);if(!paused)curFrac=null};
+$('#bChartAdd').onclick=()=>pickSignals('Semnale pe grafic',cfg.chart,sel=>{cfg.chart=sel;saveCfg();renderChart();rebuildWatch()});
+$$('#segMode button').forEach(b=>b.onclick=()=>{cfg.chartMode=b.dataset.v;saveCfg();renderChart()});
+$$('#segWin button').forEach(b=>b.onclick=()=>{cfg.win=+b.dataset.v;saveCfg();renderChart()});
+function renderChart(){
+  $$('#segMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg.chartMode));
+  $$('#segWin button').forEach(b=>b.classList.toggle('on',+b.dataset.v===cfg.win));
+  const box=$('#chartBox');box.innerHTML='';
+  cfg.chart=cfg.chart.filter(k=>SIG[k]);
+  if(!cfg.chart.length){box.innerHTML='<div class="empty">Apasă <b>+ Semnale</b> și alege ce vrei să urmărești.<br>Poți compara oricâte valori în același timp.</div>';return}
+  const head=k=>`<div class="ch"><span class="sw" style="background:${colorOf(k)}"></span><span class="cn">${esc(SIG[k].n)}</span><b class="cv" data-k="${k}">—</b><span class="cu">${esc(SIG[k].u)}</span><button class="x" data-rm="${k}">✕</button></div>`;
+  if(cfg.chartMode==='stack'){
+    const h=cfg.chart.length<=2?150:cfg.chart.length<=4?115:90;
+    cfg.chart.forEach(k=>{const d=el('div','cpanel',head(k)+`<canvas data-k="${k}" style="height:${h}px"></canvas>`);box.appendChild(d)});
+  }else{
+    const d=el('div','cpanel',`<canvas data-k="*" style="height:300px"></canvas><div class="legend">${cfg.chart.map(k=>head(k)+`<div class="muted" style="font-size:11px;margin:-2px 0 4px 17px" data-rng="${k}"></div>`).join('')}</div>`);box.appendChild(d);
+  }
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{cfg.chart=cfg.chart.filter(x=>x!==b.dataset.rm);saveCfg();renderChart();rebuildWatch()});
+  box.querySelectorAll('canvas').forEach(cv=>{
+    const mv=e=>{const r=cv.getBoundingClientRect();curFrac=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))};
+    cv.onpointerdown=e=>{mv(e)};cv.onpointermove=e=>{if(e.buttons||e.pointerType==='mouse')mv(e)};
+    cv.onpointerleave=cv.onpointerup=cv.onpointercancel=()=>{if(!paused)curFrac=null};
+  });
+  drawCharts();
+}
+function slice(k,t0,t1){
+  const h=VAL[k]?.h;if(!h||!h.length)return[];
+  let lo=0,hi=h.length;while(lo<hi){const m=(lo+hi)>>1;if(h[m][0]<t0)lo=m+1;else hi=m}
+  const out=[];for(let i=Math.max(0,lo-1);i<h.length;i++){out.push(h[i]);if(h[i][0]>t1)break}
+  return out;
+}
+function nearest(pts,t){let b=null,bd=Infinity;for(const p of pts){const d=Math.abs(p[0]-t);if(d<bd){bd=d;b=p}}return bd<5000?b:null}
+function rangeOf(k,pts){
+  const s=SIG[k];
+  if(cfg.fixedY&&!s.fmt)return[s.min,s.max];
+  let lo=Infinity,hi=-Infinity;for(const p of pts){if(p[1]<lo)lo=p[1];if(p[1]>hi)hi=p[1]}
+  if(!Number.isFinite(lo))return[s.min,s.max];
+  const pad=(hi-lo)*0.1||Math.max(1,Math.abs(hi)*0.05);return[lo-pad,hi+pad];
+}
+function drawCharts(){
+  const t1=paused?pauseT:now(),span=cfg.win*1000,t0=t1-span,tc=curFrac!=null?t0+curFrac*span:null;
+  $$('#chartBox canvas').forEach(cv=>{
+    const z=sizeCv(cv);if(!z)return;const{c,w,h}=z;c.clearRect(0,0,w,h);
+    const top=6,bot=h-14,ph=bot-top;
+    c.strokeStyle='#223040';c.lineWidth=1;c.fillStyle='#6f8193';c.font='10px system-ui';
+    for(let i=0;i<=3;i++){const y=top+ph*i/3;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
+    c.textAlign='center';[0,0.5,1].forEach(f=>{c.textAlign=f===0?'left':f===1?'right':'center';c.fillText(f===1?(paused?'pauză':'acum'):'-'+Math.round((1-f)*cfg.win)+'s',f*w,h-2)});
+    const keys=cv.dataset.k==='*'?cfg.chart:[cv.dataset.k];
+    keys.forEach(k=>{
+      const pts=slice(k,t0,t1);const[lo,hi]=rangeOf(k,pts);const col=colorOf(k);
+      const Y=v=>bot-(v-lo)/(hi-lo)*ph,X=t=>(t-t0)/span*w;
+      if(keys.length===1){c.fillStyle='#8798aa';c.textAlign='left';const s=SIG[k];
+        c.fillText(fmtV(s,hi),3,top+10);c.fillText(fmtV(s,lo),3,bot-3)}
+      if(pts.length>1){
+        c.beginPath();let pt=null;
+        pts.forEach(p=>{const x=X(p[0]),y=Y(p[1]);if(pt&&p[0]-pt>3000)c.moveTo(x,y);else pt?c.lineTo(x,y):c.moveTo(x,y);pt=p[0]});
+        c.strokeStyle=col;c.lineWidth=keys.length>1?1.7:2;c.stroke();
+        if(keys.length===1){c.lineTo(X(pts[pts.length-1][0]),bot);c.lineTo(X(pts[0][0]),bot);c.closePath();c.globalAlpha=.12;c.fillStyle=col;c.fill();c.globalAlpha=1}
+      }
+      const s=SIG[k],o=VAL[k];let shown=o?o.v:null;
+      if(tc!=null){const p=nearest(pts,tc);shown=p?p[1]:null;if(p){c.fillStyle=col;c.beginPath();c.arc(X(p[0]),Y(p[1]),3.5,0,7);c.fill()}}
+      const cvx=document.querySelector(`#chartBox .cv[data-k="${k}"]`);if(cvx)cvx.textContent=fmtV(s,shown);
+      const rg=document.querySelector(`#chartBox [data-rng="${k}"]`);if(rg&&pts.length){let a=Infinity,b=-Infinity;pts.forEach(p=>{a=Math.min(a,p[1]);b=Math.max(b,p[1])});rg.textContent='interval: '+fmtV(s,a)+' … '+fmtV(s,b)}
+    });
+    if(tc!=null){const x=(tc-t0)/span*w;c.strokeStyle='#ffffff88';c.beginPath();c.moveTo(x,top);c.lineTo(x,bot);c.stroke();
+      c.fillStyle='#e8eef5';c.textAlign=x>w/2?'right':'left';c.fillText(new Date(tc).toLocaleTimeString('ro-RO'),x+(x>w/2?-4:4),top+10)}
+  });
+}
+
+// =====================================================================
+//  TOATE DATELE
+// =====================================================================
+$('#allQ').oninput=()=>renderAll();
+function renderAll(){
+  const q=$('#allQ').value.trim().toLowerCase();
+  const list=Object.values(SIG).filter(s=>sigAvailable(s)).filter(s=>!q||s.n.toLowerCase().includes(q));
+  list.sort((a,b)=>(a.type==='pid'?a.pid:a.type==='der'?999:1000)-(b.type==='pid'?b.pid:b.type==='der'?999:1000));
+  $('#allCnt').textContent=list.length+' valori'+(supKnown?'':' (lista completă — conectează mașina pt. cele suportate)');
+  const box=$('#allList');box.innerHTML='';
+  if(!list.length){box.innerHTML='<div class="row muted">Nimic găsit.</div>';return}
+  list.forEach(s=>{
+    const r=el('div','row');r.dataset.k=s.k;
+    const src=s.type==='pid'?'PID 01 '+hx2(s.pid):s.type==='der'?'calculat':'custom '+esc(s.c.q);
+    r.innerHTML=`<div class="rn"><div>${esc(s.n)}</div><small>${src}</small></div><div class="rv"><b>—</b><span>${esc(s.u)}</span></div>
+      <button class="ic${cfg.dash.includes(s.k)?' on':''}" data-a="d" title="pe bord">★</button><button class="ic${cfg.chart.includes(s.k)?' on':''}" data-a="c" title="pe grafic">∿</button>`;
+    r.querySelectorAll('.ic').forEach(b=>b.onclick=()=>{const arr=b.dataset.a==='d'?cfg.dash:cfg.chart;const i=arr.indexOf(s.k);if(i>=0)arr.splice(i,1);else arr.push(s.k);b.classList.toggle('on',i<0);saveCfg();rebuildWatch();toast(i<0?(b.dataset.a==='d'?'Adăugat pe bord':'Adăugat pe grafic'):'Scos')});
+    box.appendChild(r);
+  });
+  updAll();
+}
+function updAll(){
+  const t=now();
+  $$('#allList .row[data-k]').forEach(r=>{const k=r.dataset.k,o=VAL[k];if(!o)return;const b=r.querySelector('.rv b');const tx=fmtV(SIG[k],o.v);if(b.textContent!==tx)b.textContent=tx;r.classList.toggle('stale',t-o.t>4000)});
+}
+
+// =====================================================================
+//  Alegere semnale (modal)
+// =====================================================================
+function modal(title,html){$('#mT').textContent=title;$('#mB').innerHTML=html;$('#modal').classList.add('on');return $('#mB')}
+function closeModal(){$('#modal').classList.remove('on');$('#mB').innerHTML=''}
+$('#mX').onclick=closeModal;$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+function pickSignals(title,current,done){
+  const sel=[...current];
+  const b=modal(title,`<input type="search" id="pkQ" placeholder="Caută..."><div class="muted" style="margin:8px 0">${supKnown?'Sunt afișate doar valorile suportate de mașina ta.':'Mașina nu e încă conectată: e afișată lista completă.'} Alege oricâte.</div><div class="list" id="pkL"></div><div style="position:sticky;bottom:-14px;background:var(--bg2);padding:10px 0"><button class="btn p" id="pkOk" style="width:100%">Gata</button></div>`);
+  const draw=()=>{
+    const q=$('#pkQ').value.trim().toLowerCase();
+    const L=$('#pkL');L.innerHTML='';
+    Object.values(SIG).filter(s=>sigAvailable(s)&&(!q||s.n.toLowerCase().includes(q))).forEach(s=>{
+      const on=sel.includes(s.k);
+      const r=el('div','row click',`<div class="chk${on?' on':''}">${on?'✓':''}</div><div class="rn"><div>${esc(s.n)}</div><small>${s.type==='pid'?'PID '+hx2(s.pid):s.type==='der'?'calculat':'custom'} · ${esc(s.u||'-')}</small></div>`);
+      r.onclick=()=>{const i=sel.indexOf(s.k);if(i>=0)sel.splice(i,1);else sel.push(s.k);draw()};
+      L.appendChild(r);
+    });
+  };
+  $('#pkQ').oninput=draw;draw();
+  $('#pkOk').onclick=()=>{closeModal();done(sel)};
+}
+
+// =====================================================================
+//  CODURI DE EROARE
+// =====================================================================
+const DTC_RO={};
+(`P0010|Actuator ax came admisie B1 – circuit
+P0011|Calare ax came admisie B1 – prea avansată
+P0012|Calare ax came admisie B1 – prea întârziată
+P0013|Actuator ax came evacuare B1 – circuit
+P0014|Calare ax came evacuare B1 – prea avansată
+P0016|Corelație arbore cotit / ax came B1 senzor A
+P0017|Corelație arbore cotit / ax came B1 senzor B
+P0030|Încălzitor sondă lambda B1S1 – circuit
+P0036|Încălzitor sondă lambda B1S2 – circuit
+P0045|Electrovalvă turbo/supraalimentare – circuit
+P0068|Corelație MAP/MAF – poziție clapetă
+P0087|Presiune rampă combustibil prea mică
+P0088|Presiune rampă combustibil prea mare
+P0089|Regulator presiune combustibil – performanță
+P0093|Scurgere mare în sistemul de combustibil
+P0100|Debitmetru aer (MAF) – circuit
+P0101|Debitmetru aer (MAF) – valori în afara domeniului
+P0102|Debitmetru aer (MAF) – semnal mic
+P0103|Debitmetru aer (MAF) – semnal mare
+P0105|Senzor presiune admisie (MAP) – circuit
+P0106|Senzor MAP/baro – valori în afara domeniului
+P0107|Senzor MAP – semnal mic
+P0108|Senzor MAP – semnal mare
+P0110|Senzor temperatură aer admisie – circuit
+P0111|Senzor temperatură aer admisie – domeniu/performanță
+P0112|Senzor temperatură aer admisie – semnal mic
+P0113|Senzor temperatură aer admisie – semnal mare
+P0115|Senzor temperatură lichid răcire – circuit
+P0116|Senzor temperatură lichid răcire – domeniu/performanță
+P0117|Senzor temperatură lichid răcire – semnal mic
+P0118|Senzor temperatură lichid răcire – semnal mare
+P0120|Senzor poziție clapetă/pedală A – circuit
+P0121|Senzor poziție clapetă A – domeniu/performanță
+P0122|Senzor poziție clapetă A – semnal mic
+P0123|Senzor poziție clapetă A – semnal mare
+P0125|Temperatură lichid insuficientă pentru buclă închisă
+P0128|Termostat – motorul nu atinge temperatura (termostat blocat deschis)
+P0130|Sondă lambda B1S1 – circuit
+P0131|Sondă lambda B1S1 – tensiune mică
+P0132|Sondă lambda B1S1 – tensiune mare
+P0133|Sondă lambda B1S1 – răspuns lent
+P0134|Sondă lambda B1S1 – nicio activitate
+P0135|Încălzitor sondă lambda B1S1 – defect
+P0136|Sondă lambda B1S2 – circuit
+P0137|Sondă lambda B1S2 – tensiune mică
+P0138|Sondă lambda B1S2 – tensiune mare
+P0139|Sondă lambda B1S2 – răspuns lent
+P0140|Sondă lambda B1S2 – nicio activitate
+P0141|Încălzitor sondă lambda B1S2 – defect
+P0150|Sondă lambda B2S1 – circuit
+P0155|Încălzitor sondă lambda B2S1 – defect
+P0171|Amestec prea sărac (banc 1) – posibil aer fals, MAF, injectoare, pompă
+P0172|Amestec prea bogat (banc 1)
+P0174|Amestec prea sărac (banc 2)
+P0175|Amestec prea bogat (banc 2)
+P0190|Senzor presiune rampă combustibil – circuit
+P0191|Senzor presiune rampă – domeniu/performanță
+P0192|Senzor presiune rampă – semnal mic
+P0193|Senzor presiune rampă – semnal mare
+P0200|Circuit injectoare
+P0217|Supraîncălzire motor
+P0219|Turație maximă depășită
+P0220|Senzor poziție clapetă/pedală B – circuit
+P0222|Senzor poziție clapetă B – semnal mic
+P0223|Senzor poziție clapetă B – semnal mare
+P0234|Supra-presiune turbo (overboost)
+P0235|Senzor presiune turbo A – circuit
+P0236|Senzor presiune turbo A – domeniu/performanță
+P0237|Senzor presiune turbo A – semnal mic
+P0238|Senzor presiune turbo A – semnal mare
+P0243|Electrovalvă wastegate A – circuit
+P0299|Presiune turbo insuficientă (underboost)
+P0300|Rateuri aleatorii / pe mai mulți cilindri
+P0320|Senzor turație motor – circuit
+P0325|Senzor detonație 1 (B1) – circuit
+P0327|Senzor detonație 1 – semnal mic
+P0328|Senzor detonație 1 – semnal mare
+P0335|Senzor poziție arbore cotit A – circuit
+P0336|Senzor poziție arbore cotit A – domeniu/performanță
+P0340|Senzor ax came A (B1) – circuit
+P0341|Senzor ax came A (B1) – domeniu/performanță
+P0380|Bujii incandescente – circuit A
+P0381|Martor bujii incandescente – circuit
+P0400|Recirculare gaze (EGR) – debit
+P0401|EGR – debit insuficient (valvă înfundată)
+P0402|EGR – debit excesiv
+P0403|EGR – circuit comandă
+P0404|EGR – domeniu/performanță
+P0405|Senzor poziție EGR A – semnal mic
+P0406|Senzor poziție EGR A – semnal mare
+P0410|Sistem aer secundar
+P0411|Aer secundar – debit incorect
+P0420|Eficiență catalizator sub prag (banc 1)
+P0421|Eficiență catalizator la încălzire sub prag (banc 1)
+P0430|Eficiență catalizator sub prag (banc 2)
+P0440|Sistem evaporare (EVAP) – defect
+P0441|EVAP – debit de purjare incorect
+P0442|EVAP – scurgere mică (verifică bușonul)
+P0443|EVAP – electrovalvă purjare circuit
+P0446|EVAP – circuit ventilare
+P0455|EVAP – scurgere mare (verifică bușonul)
+P0456|EVAP – scurgere foarte mică
+P0461|Senzor nivel combustibil – domeniu/performanță
+P0470|Senzor presiune evacuare – circuit
+P0471|Senzor presiune evacuare – domeniu/performanță
+P0480|Ventilator răcire 1 – circuit
+P0500|Senzor viteză vehicul A
+P0501|Senzor viteză vehicul – domeniu/performanță
+P0505|Sistem control ralanti
+P0506|Ralanti mai mic decât cel așteptat
+P0507|Ralanti mai mare decât cel așteptat (posibil aer fals)
+P0520|Senzor/comutator presiune ulei – circuit
+P0530|Senzor presiune agent A/C – circuit
+P0560|Tensiune sistem
+P0562|Tensiune sistem prea mică (baterie/alternator)
+P0563|Tensiune sistem prea mare
+P0571|Comutator frână A – circuit
+P0600|Comunicație serială – defect
+P0601|ECU – eroare memorie internă (checksum)
+P0602|ECU – eroare de programare
+P0603|ECU – eroare memorie KAM
+P0604|ECU – eroare memorie RAM
+P0605|ECU – eroare memorie ROM
+P0606|ECU – eroare procesor
+P0615|Releu demaror – circuit
+P0620|Comandă alternator – circuit
+P0627|Pompă combustibil – circuit comandă
+P0641|Tensiune referință senzori A – circuit
+P0650|Martor MIL (check engine) – circuit
+P0670|Modul bujii incandescente – circuit
+P0700|Sistem control transmisie – vezi codurile TCM
+P0705|Senzor poziție selector (PRNDL) – circuit
+P0715|Senzor turație intrare/turbină A – circuit
+P0720|Senzor turație ieșire – circuit
+P0730|Raport de transmisie incorect
+P0740|Ambreiaj convertizor cuplu – circuit
+P0741|Ambreiaj convertizor cuplu – performanță
+P0750|Electrovalvă schimbare A
+P0755|Electrovalvă schimbare B
+P0841|Senzor presiune ulei transmisie – domeniu/performanță
+P2002|Eficiență filtru de particule (DPF) sub prag – B1
+P2015|Senzor poziție clapete galerie admisie – domeniu/performanță
+P2096|Corecție post-catalizator prea săracă (B1)
+P2097|Corecție post-catalizator prea bogată (B1)
+P2135|Corelație senzori poziție clapetă/pedală A/B
+P2138|Corelație senzori poziție pedală D/E
+P2187|Sistem prea sărac la ralanti (B1)
+P2188|Sistem prea bogat la ralanti (B1)
+P2263|Turbo/supraalimentare – performanță
+P2279|Scurgere aer în admisie
+P242F|DPF – restricție, acumulare cenușă
+P244A|DPF – presiune diferențială prea mică
+P244B|DPF – presiune diferențială prea mare
+P2452|Senzor presiune diferențială DPF – circuit
+P2453|Senzor presiune diferențială DPF – domeniu/performanță
+P2457|Răcitor EGR – performanță
+P2458|DPF – durată regenerare depășită
+P2463|DPF – acumulare funingine (necesită regenerare)
+P20E8|Presiune AdBlue prea mică
+P20EE|Eficiență catalizator SCR (NOx) sub prag
+U0001|Magistrală CAN de mare viteză – defect
+U0073|Magistrală comunicații control A – bus off
+U0100|Comunicație pierdută cu ECM/PCM (motor)
+U0101|Comunicație pierdută cu TCM (cutie)
+U0121|Comunicație pierdută cu ABS
+U0140|Comunicație pierdută cu BCM (caroserie)
+U0155|Comunicație pierdută cu bordul (IPC)
+C0035|Senzor viteză roată față stânga
+C0040|Senzor viteză roată față dreapta
+C0045|Senzor viteză roată spate stânga
+C0050|Senzor viteză roată spate dreapta`).split('\n').forEach(l=>{const[a,b]=l.split('|');DTC_RO[a]=b});
+for(let i=1;i<=12;i++){const n=String(i).padStart(2,'0');DTC_RO['P02'+n]='Injector cilindru '+i+' – circuit';DTC_RO['P03'+n]='Rateu (misfire) detectat la cilindrul '+i}
+for(let i=0;i<8;i++)DTC_RO['P035'+(i+1)]='Bobină inducție '+'ABCDEFGH'[i]+' (cil. '+(i+1)+') – circuit';
+function dtcDesc(c){
+  if(DTC_RO[c])return DTC_RO[c];
+  const t=c[0],d1=c[1],d2=c[2];
+  if(d1==='1'||(t!=='P'&&d1==='2'))return 'Cod specific producătorului ('+{P:'motor/transmisie',C:'șasiu',B:'caroserie',U:'rețea'}[t]+')';
+  if(t==='P')return({'0':'Măsurare aer/combustibil, emisii','1':'Măsurare aer/combustibil','2':'Măsurare aer/combustibil (injectoare)','3':'Aprindere / rateuri','4':'Control emisii auxiliare','5':'Viteză / ralanti / intrări auxiliare','6':'Calculator (ECU) și ieșiri','7':'Transmisie','8':'Transmisie','9':'Transmisie','A':'Propulsie hibridă','B':'Propulsie hibridă','C':'Propulsie hibridă'}[d2]||'Motor/transmisie')+' – cod generic';
+  return {C:'Șasiu (frâne, ABS, direcție, suspensie)',B:'Caroserie (airbag, confort, climă)',U:'Rețea de comunicație între module'}[t];
+}
+const dtcStr=(a,b)=>'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+hx2(b);
+function ecuName(e){
+  const id=parseInt(e,16);
+  if(e.length===2)return id===0x10?'Motor (ECM)':id===0x18?'Cutie viteze (TCM)':'ECU 0x'+e;
+  if(e.length>3){const a=id&255;return a===0x10?'Motor (ECM)':a===0x18?'Cutie viteze (TCM)':'ECU 0x'+hx2(a)}
+  return ['Motor (ECM)','Cutie viteze (TCM)','ECU #3','ECU #4','ECU #5','ECU #6','ECU #7','ECU #8'][id-0x7E8]||('ECU '+e);
+}
+async function readMil(){
+  const r=await req('0101',{win:300});
+  for(const x of r.m||[]){const b=hexB(x.d);if(b[0]===0x41&&b[1]===1){const mil=b[2]>>7,n=b[2]&127;
+    $('#milLamp').classList.toggle('on',!!mil);
+    $('#milTx').innerHTML=mil?'<b class="wn">Check engine APRINS</b>':'<b class="ok">Check engine stins</b>';
+    $('#milSub').textContent=n+' cod(uri) confirmate raportate de '+ecuName(x.e);return b}}
+  $('#milTx').innerHTML='<b>Stare MIL necunoscută</b>';$('#milSub').textContent=r.err||'fără răspuns';return null;
+}
+$('#bDtcRead').onclick=async()=>{
+  const out=$('#dtcOut');out.innerHTML='<div class="card muted">Citesc codurile de la toate modulele OBD...</div>';
+  await readMil();
+  const kinds=[['03','Coduri memorate (confirmate)',''],['07','Coduri în așteptare (pending)','pend'],['0A','Coduri permanente','perm']];
+  let html='',total=0,errs=[];
+  for(const[q,title,cls]of kinds){
+    const r=await req(q,{win:500});
+    const codes=[];
+    for(const x of r.m||[]){const b=hexB(x.d);if(b[0]!==parseInt(q,16)+0x40)continue;
+      for(let i=Elm.can||demo?2:1;i+1<b.length;i+=2){if(!b[i]&&!b[i+1])continue;codes.push({c:dtcStr(b[i],b[i+1]),e:x.e})}}
+    if(r.err&&!r.m?.length&&!/NO DATA/.test(r.err))errs.push(title+': '+r.err);
+    total+=codes.length;
+    html+=`<div class="card"><h3>${title} <span class="muted">(${codes.length})</span></h3>`+
+      (codes.length?codes.map(o=>`<div class="dtc"><span class="code ${cls}">${o.c}</span><div><div>${esc(dtcDesc(o.c))}</div><div class="muted" style="font-size:12px;margin-top:3px"><span class="tag">${esc(ecuName(o.e))}</span></div></div></div>`).join(''):'<div class="muted">Niciun cod.</div>')+'</div>';
+  }
+  out.innerHTML=(errs.length?`<div class="card bd">${errs.map(esc).join('<br>')}</div>`:'')+html+
+    `<div class="muted">Codurile „în așteptare” au apărut o dată, dar nu sunt încă confirmate. Cele „permanente” nu se pot șterge manual — dispar singure după ce mașina verifică de mai multe ori că defectul a dispărut.</div>`;
+  toast(total?total+' coduri găsite':'Niciun cod de eroare');
+};
+$('#bDtcClear').onclick=()=>{
+  const b=modal('Ștergere coduri',`<p>Se trimite comanda OBD <b>04</b> către toate modulele: se șterg codurile memorate, freeze frame și <b>se resetează testele de pregătire (readiness)</b> — mașina va avea nevoie de câteva cicluri de condus ca să le refacă (contează la ITP!).</p><p class="wn">Pune contactul, dar <b>cu motorul oprit</b>.</p><button class="btn bad" id="bClr" style="width:100%">Da, șterge codurile</button>`);
+  $('#bClr').onclick=async()=>{closeModal();const r=await req('04',{win:1000});
+    const ok=(r.m||[]).filter(x=>x.d.startsWith('44'));const neg=(r.m||[]).filter(x=>x.d.startsWith('7F'));
+    if(ok.length)toast('Coduri șterse ('+ok.length+' module)');else if(neg.length)toast('Refuzat de ECU (motorul e pornit?)');else toast('Fără răspuns: '+(r.err||''));
+    setTimeout(()=>$('#bDtcRead').click(),800)};
+};
+$('#bFreeze').onclick=async()=>{
+  const out=$('#dtcOut');out.innerHTML='<div class="card muted">Citesc freeze frame (datele salvate în momentul apariției defectului)...</div>';
+  const r=await req('020200',{win:400});let code=null,ecu='';
+  for(const x of r.m||[]){const b=hexB(x.d);if(b[0]===0x42&&b[1]===2&&(b[3]||b[4])){code=dtcStr(b[3],b[4]);ecu=x.e}}
+  if(!code){out.innerHTML='<div class="card muted">Nu există freeze frame salvat (niciun defect memorat).</div>';return}
+  const list=[0x04,0x05,0x06,0x07,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x03,0x2F,0x33,0x42,0x44,0x46,0x5C,0x23].filter(p=>!supKnown||SUP.has(p));
+  let rows='';
+  for(const p of list){const x=await req('02'+hx2(p)+'00',{to:ecu.length===3?(parseInt(ecu,16)-8).toString(16).toUpperCase():'7DF',win:600});
+    for(const m of x.m||[]){const b=hexB(m.d);if(b[0]!==0x42||b[1]!==p)continue;const d=b.slice(3);
+      PIDS[p].sigs.forEach(s=>{const v=s.f(d);if(Number.isFinite(v))rows+=`<div>${esc(s.n)}</div><div><b>${fmtV(s,v)}</b> ${esc(s.u)}</div>`})}}
+  out.innerHTML=`<div class="card"><h3>Freeze frame pentru <span class="code" style="font-family:monospace;color:var(--warn)">${code}</span></h3><div class="muted" style="margin-bottom:8px">${esc(dtcDesc(code))}</div><div class="kv">${rows||'<div>—</div><div>fără date</div>'}</div></div>`;
+};
+
+// =====================================================================
+//  MAI MULT
+// =====================================================================
+let moreSub='menu';
+const SUBS=[
+  ['info','Informații vehicul','VIN, calculatoare, protocol'],
+  ['ready','Teste de pregătire (readiness)','Util înainte de ITP'],
+  ['perf','Cronometru 0-100 km/h','Măsurători de accelerație'],
+  ['rec','Înregistrare date','Salvează CSV pentru Excel'],
+  ['cust','PID-uri personalizate','Mode 22 / date specifice mărcii'],
+  ['term','Terminal OBD','Trimite comenzi brute'],
+  ['set','Setări','Combustibil, WiFi, protocol, update'],
+  ['help','Ajutor','Conectare și montaj'],
+];
+function renderMore(){
+  const v=$('#v-more');
+  if(moreSub==='menu'){
+    v.innerHTML='<div class="bar"><h2>Mai mult</h2></div><div class="list menu">'+SUBS.map(s=>`<div class="row" data-s="${s[0]}"><div class="rn"><div>${s[1]}</div><small>${s[2]}</small></div></div>`).join('')+'</div>';
+    v.querySelectorAll('[data-s]').forEach(r=>r.onclick=()=>{moreSub=r.dataset.s;renderMore();rebuildWatch()});
+    return;
+  }
+  const s=SUBS.find(x=>x[0]===moreSub);
+  v.innerHTML=`<div class="bar"><button class="btn sm" id="bBack">‹ Înapoi</button><h2>${s[1]}</h2></div><div id="subB"></div>`;
+  $('#bBack').onclick=()=>{if(moreSub==='perf')perfStop();moreSub='menu';renderMore();rebuildWatch()};
+  ({info:subInfo,ready:subReady,perf:subPerf,rec:subRec,cust:subCust,term:subTerm,set:subSet,help:subHelp})[moreSub]($('#subB'));
+}
+
+// ---------- Info vehicul ----------
+const WMI={UU1:'Dacia',VF1:'Renault',VF3:'Peugeot',VF7:'Citroën',VR3:'Peugeot',VR7:'Citroën',WVW:'Volkswagen',WV1:'VW Comerciale',WV2:'VW Comerciale',WAU:'Audi',WBA:'BMW',WBS:'BMW M',WDD:'Mercedes-Benz',WDB:'Mercedes-Benz',W1K:'Mercedes-Benz',TMB:'Škoda',VSS:'SEAT',ZFA:'Fiat',ZAR:'Alfa Romeo',W0L:'Opel',W0V:'Opel',WF0:'Ford',KNA:'Kia',KNE:'Kia',U5Y:'Kia',KMH:'Hyundai',TMA:'Hyundai',NLH:'Hyundai',JTD:'Toyota',JTN:'Toyota',SB1:'Toyota',VNK:'Toyota',SJN:'Nissan',JN1:'Nissan',VSK:'Nissan',JHM:'Honda',SHH:'Honda',JMZ:'Mazda',JSA:'Suzuki',TSM:'Suzuki',YV1:'Volvo',SAL:'Land Rover',SAJ:'Jaguar',JMB:'Mitsubishi',JF1:'Subaru',VF6:'Renault Trucks',LSV:'VW China',LRW:'Tesla',XW8:'Volkswagen',WMW:'MINI',WP0:'Porsche',ZFF:'Ferrari',SCC:'Lotus'};
+function vinYear(v){const c=v[9];const L='ABCDEFGHJKLMNPRSTVWXY';if(/[1-9]/.test(c))return 2000+ +c;const i=L.indexOf(c);if(i<0)return null;const y=2010+i;return y>new Date().getFullYear()+1?1980+i:y}
+async function subInfo(b){
+  b.innerHTML='<div class="card muted">Citesc datele...</div>';
+  const vinR=await req('0902',{win:400});let vin='';
+  for(const x of vinR.m||[]){const a=hexB(x.d);if(a[0]===0x49&&a[1]===2){vin=ascii(a.slice(3));break}}
+  const calR=await req('0904',{win:400});const cal=[];
+  for(const x of calR.m||[]){const a=hexB(x.d);if(a[0]===0x49&&a[1]===4){for(let i=3;i<a.length;i+=16)cal.push(ecuName(x.e)+': '+ascii(a.slice(i,i+16)))}}
+  const nmR=await req('090A',{win:400});const nm=[];
+  for(const x of nmR.m||[]){const a=hexB(x.d);if(a[0]===0x49&&a[1]===0x0A)nm.push(ascii(a.slice(3)).replace(/\0/g,''))}
+  const std=await req('011C',{win:300});let obd='';for(const x of std.m||[]){const a=hexB(x.d);if(a[0]===0x41)obd=OBDSTD[a[2]]||('cod '+a[2])}
+  const ft=await req('0151',{win:300});let fuel='';for(const x of ft.m||[]){const a=hexB(x.d);if(a[0]===0x41)fuel=FTYPE[a[2]]||''}
+  const yr=vin.length===17?vinYear(vin):null;
+  b.innerHTML=`<div class="card"><h3>Vehicul</h3><div class="kv">
+    <div>VIN</div><div><b>${esc(vin||'— (nu e raportat)')}</b></div>
+    ${vin.length>=3?`<div>Producător</div><div>${esc(WMI[vin.slice(0,3)]||WMI[vin.slice(0,2)+'1']||'necunoscut ('+vin.slice(0,3)+')')}</div>`:''}
+    ${yr?`<div>An model (estimat)</div><div>${yr}</div>`:''}
+    <div>Standard OBD</div><div>${esc(obd||'—')}</div>
+    ${fuel?`<div>Combustibil (ECU)</div><div>${esc(fuel)}</div>`:''}
+  </div></div>
+  <div class="card"><h3>Calculatoare</h3><div class="kv">
+    <div>Module găsite</div><div>${[...ecus].map(e=>esc(e+' · '+ecuName(e))).join('<br>')||'—'}</div>
+    ${nm.length?`<div>Nume ECU</div><div>${nm.map(esc).join('<br>')}</div>`:''}
+    ${cal.length?`<div>Calibrare</div><div>${cal.map(esc).join('<br>')}</div>`:''}
+  </div></div>
+  <div class="card"><h3>Conexiune</h3><div class="kv">
+    <div>Protocol</div><div>${esc(demo?'DEMO':st.proto)}</div>
+    <div>PID-uri suportate</div><div>${supKnown?SUP.size+': '+[...SUP].sort((a,b)=>a-b).map(hx2).join(' '):'—'}</div>
+    <div>Adaptor</div><div>${esc((Elm.dev?.name||'')+' '+(st.fw||''))||'—'}</div>
+  </div></div>`;
+}
+
+// ---------- Readiness ----------
+async function subReady(b){
+  b.innerHTML='<div class="card muted">Citesc...</div>';
+  const r=await req('0101',{win:300});let d=null,e='';
+  for(const x of r.m||[]){const a=hexB(x.d);if(a[0]===0x41&&a[1]===1){d=a.slice(2);e=x.e;break}}
+  if(!d){b.innerHTML='<div class="card bd">Fără răspuns ('+esc(r.err||'')+')</div>';return}
+  const[A,B,C,D]=d;const diesel=!!(B&8);
+  const row=(n,av,inc)=>`<div class="row"><div class="rn">${n}</div><div class="rv">${!av?'<span class="muted">n/a</span>':inc?'<b class="wn">✗ Incomplet</b>':'<b class="ok">✓ Gata</b>'}</div></div>`;
+  let h=row('Rateuri (misfire)',B&1,B&16)+row('Sistem combustibil',B&2,B&32)+row('Componente',B&4,B&64);
+  const sp=['Catalizator','Catalizator încălzit','Sistem evaporare (EVAP)','Aer secundar','Freon A/C','Sonde lambda','Încălzitoare sonde lambda','EGR / VVT'];
+  const ds=['Catalizator NMHC','NOx / SCR (AdBlue)','—','Presiune turbo','—','Senzor gaze evacuare','Filtru particule (DPF)','EGR / VVT'];
+  (diesel?ds:sp).forEach((n,i)=>{if(n!=='—')h+=row(n,C&(1<<i),D&(1<<i))});
+  const inc=[B&16,B&32,B&64,...[0,1,2,3,4,5,6,7].map(i=>(C&(1<<i))&&(D&(1<<i)))].filter(Boolean).length;
+  b.innerHTML=`<div class="card"><div class="kv"><div>Tip motor</div><div>${diesel?'Diesel (aprindere prin compresie)':'Benzină (aprindere prin scânteie)'}</div><div>Check engine</div><div>${A>>7?'<b class="wn">APRINS</b>':'stins'} · ${A&127} coduri</div><div>Teste incomplete</div><div><b class="${inc?'wn':'ok'}">${inc}</b></div></div></div><div class="list">${h}</div><p class="muted">Testele „incomplete” se fac singure în timpul condusului (după ștergerea codurilor sau deconectarea bateriei). La ITP se acceptă de obicei maxim 1-2 incomplete.</p><button class="btn" onclick="renderMore()">Reîmprospătează</button>`;
+}
+
+// ---------- 0-100 ----------
+const perf={on:false,from:0,to:100,state:'idle',t0:0,last:null,res:LS.get('perf',[])};
+function perfSpeed(t,v){
+  const L=perf.last;perf.last=[t,v];
+  if(perf.state==='arm'){
+    if(perf.from===0){if(L&&L[1]===0&&v>0){perf.state='run';perf.t0=L[0]+(t-L[0])*0.5}}
+    else if(L&&L[1]<perf.from&&v>=perf.from){perf.state='run';perf.t0=L[0]+(perf.from-L[1])/(v-L[1])*(t-L[0])}
+  }else if(perf.state==='run'){
+    if(L&&v>=perf.to){const te=L[0]+(perf.to-L[1])/(v-L[1]||1)*(t-L[0]);const dt=(te-perf.t0)/1000;
+      perf.state='done';perf.res.unshift({d:new Date().toLocaleString('ro-RO'),r:perf.from+'-'+perf.to,t:dt.toFixed(2)});perf.res=perf.res.slice(0,30);LS.set('perf',perf.res);toast(perf.from+'-'+perf.to+' km/h: '+dt.toFixed(2)+' s');if(moreSub==='perf')renderMore()}
+    else if(v<(L?L[1]:0)-3&&v<perf.to*0.6){perf.state='arm'}
+  }
+}
+function perfStop(){perf.on=false;perf.state='idle';rebuildWatch()}
+function subPerf(b){
+  const pre=[[0,50],[0,100],[0,120],[0,160],[60,100],[80,120],[100,150]];
+  b.innerHTML=`<div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${pre.map(p=>`<button data-p="${p}" class="${perf.from===p[0]&&perf.to===p[1]?'on':''}">${p[0]}-${p[1]}</button>`).join('')}</div>
+  <div class="card perf"><div class="muted" id="pfSt"></div><div class="sp"><span id="pfSp">—</span><small style="font-size:18px;color:var(--mu)"> km/h</small></div><div class="tm" id="pfT">0.00 s</div></div>
+  <button class="btn p" id="pfGo" style="width:100%">${perf.on?'Oprește':'Pornește măsurarea'}</button>
+  <p class="muted">În timpul măsurării aplicația citește <b>doar viteza</b>, ca să fie cât mai des (de obicei 10-25 citiri/s prin Bluetooth). Precizia depinde de cât de repede răspunde mașina. Folosește doar pe drum închis, în siguranță.</p>
+  <div class="card"><h3>Rezultate</h3>${perf.res.length?'<div class="kv">'+perf.res.map(r=>`<div>${r.r} km/h<br><small class="muted">${esc(r.d)}</small></div><div><b>${r.t} s</b></div>`).join('')+'</div>':'<div class="muted">Încă nimic.</div>'}</div>`;
+  b.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{const[a,c]=x.dataset.p.split(',').map(Number);perf.from=a;perf.to=c;if(perf.on)perf.state='arm';renderMore()});
+  $('#pfGo').onclick=()=>{if(perf.on)perfStop();else{perf.on=true;perf.state='arm';perf.last=null;rebuildWatch()}renderMore()};
+}
+function updPerf(){
+  const sp=$('#pfSp');if(!sp)return;const v=fresh('p0D');sp.textContent=v==null?'—':v.toFixed(0);
+  const T={idle:'Apasă Pornește',arm:perf.from?`Gata: coboară sub ${perf.from} km/h, apoi accelerează`:'Gata: oprește mașina, apoi accelerează',run:'Măsor...',done:'Terminat'}[perf.state];
+  $('#pfSt').textContent=T;
+  const t=perf.state==='run'?(now()-perf.t0)/1000:perf.state==='done'&&perf.res[0]?+perf.res[0].t:0;$('#pfT').textContent=t.toFixed(2)+' s';
+}
+
+// ---------- Inregistrare ----------
+const rec={on:false,keys:[],rows:[],t0:0,timer:null};
+function recStart(keys){
+  rec.keys=keys.filter(k=>SIG[k]);if(!rec.keys.length){toast('Alege măcar un semnal');return}
+  rec.rows=[];rec.t0=now();rec.on=true;rebuildWatch();
+  rec.timer=setInterval(()=>{const t=now();rec.rows.push([t,...rec.keys.map(k=>{const o=VAL[k];return o&&t-o.t<2000?o.v:null})]);if(rec.rows.length>200000)recStop()},200);
+  $('#recBadge').innerHTML='<span class="rec">● REC</span>';
+}
+function recStop(){rec.on=false;clearInterval(rec.timer);rebuildWatch();$('#recBadge').innerHTML=''}
+function recCsv(){
+  const ro=cfg.csv==='ro',sep=ro?';':',';const n=v=>v==null?'':(ro?String(+v.toFixed(4)).replace('.',','):String(+v.toFixed(4)));
+  const head=['Ora','Timp (s)',...rec.keys.map(k=>SIG[k].n+(SIG[k].u?' ('+SIG[k].u+')':''))].map(h=>'"'+h.replace(/"/g,"'")+'"').join(sep);
+  const lines=rec.rows.map(r=>[new Date(r[0]).toLocaleTimeString('ro-RO'),n((r[0]-rec.t0)/1000),...r.slice(1).map(n)].join(sep));
+  const blob=new Blob(['\ufeff'+head+'\n'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=el('a');a.href=URL.createObjectURL(blob);a.download='obd_'+new Date(rec.t0).toISOString().slice(0,19).replace(/[T:]/g,'-')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+function subRec(b){
+  if(!rec.on&&!rec.keys.length)rec.keys=[...new Set([...cfg.dash,...cfg.chart])].filter(k=>SIG[k]);
+  b.innerHTML=`<div class="card"><h3>${rec.on?'<span class="rec">●</span> Înregistrez':'Semnale de înregistrat'} (${rec.keys.length})</h3><div class="muted">${rec.keys.map(k=>esc(SIG[k]?.n)).join(', ')||'—'}</div>
+    ${rec.on?'':'<button class="btn sm" id="rcSel" style="margin-top:8px">Alege semnalele</button>'}</div>
+    <div class="card"><div class="kv"><div>Durată</div><div id="rcDur">${rec.rows.length?((rec.rows[rec.rows.length-1][0]-rec.t0)/1000).toFixed(0)+' s':'—'}</div><div>Rânduri (5/s)</div><div id="rcN">${rec.rows.length}</div></div></div>
+    <div class="bar"><button class="btn ${rec.on?'bad':'p'}" id="rcGo">${rec.on?'■ Oprește':'● Pornește înregistrarea'}</button><button class="btn" id="rcDl" ${rec.rows.length?'':'disabled'}>⬇ Descarcă CSV</button></div>
+    <p class="muted">Înregistrarea continuă și dacă schimbi pagina în aplicație, dar <b>nu închide browserul / nu bloca ecranul</b> (telefonul oprește paginile din fundal). Fișierul se deschide în Excel.</p>`;
+  if($('#rcSel'))$('#rcSel').onclick=()=>pickSignals('Semnale de înregistrat',rec.keys,s=>{rec.keys=s;renderMore()});
+  $('#rcGo').onclick=()=>{if(rec.on)recStop();else recStart(rec.keys);renderMore()};
+  $('#rcDl').onclick=recCsv;
+}
+
+// ---------- PID-uri custom ----------
+function subCust(b){
+  b.innerHTML=`<p class="muted">Aici adaugi date specifice mărcii (ex. temperatură cutie, regenerare DPF, presiune turbo reală), care nu sunt în standardul OBD. Ai nevoie de adresa modulului, cererea (de obicei <b>22 xx xx</b>) și formula — le găsești pe forumuri pentru modelul tău. În formulă: <b>A, B, C, D...</b> = octeții de date după ecou; <b>S(A)</b> = valoare cu semn.</p>
+  <div class="list" id="cuL"></div><button class="btn p" id="cuAdd" style="margin-top:10px">+ PID nou</button>`;
+  const L=$('#cuL');
+  if(!cfg.custom.length)L.innerHTML='<div class="row muted">Niciun PID personalizat.</div>';
+  cfg.custom.forEach(c=>{const r=el('div','row click',`<div class="rn"><div>${esc(c.n)}</div><small>${esc(c.to)}${c.rx?'→'+esc(c.rx):''} · ${esc(c.q)} · ${esc(c.f)} ${esc(c.u)}</small></div>`);r.onclick=()=>custEdit(c);L.appendChild(r)});
+  $('#cuAdd').onclick=()=>custEdit(null);
+}
+function custEdit(c){
+  const n=c||{id:Date.now().toString(36),n:'',to:'7E0',rx:'',q:'22',f:'A',u:'',min:0,max:100,d:1};
+  const m=modal(c?'Editează PID':'PID nou',`
+    <label class="f">Nume</label><input type="text" id="cN" value="${esc(n.n)}" placeholder="ex. Temp. ulei cutie">
+    <div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Adresă cerere (hex)</label><input type="text" id="cTo" value="${esc(n.to)}" placeholder="7E0"></div>
+    <div style="flex:1"><label class="f">Adresă răspuns (opțional)</label><input type="text" id="cRx" value="${esc(n.rx)}" placeholder="auto = +8"></div></div>
+    <label class="f">Cerere (hex)</label><input type="text" id="cQ" value="${esc(n.q)}" placeholder="221234">
+    <label class="f">Formulă</label><input type="text" id="cF" value="${esc(n.f)}" placeholder="(A*256+B)/10-40">
+    <div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Unitate</label><input type="text" id="cU" value="${esc(n.u)}"></div>
+    <div style="flex:1"><label class="f">Min</label><input type="number" id="cMin" value="${n.min}"></div><div style="flex:1"><label class="f">Max</label><input type="number" id="cMax" value="${n.max}"></div><div style="flex:1"><label class="f">Zecimale</label><input type="number" id="cD" value="${n.d}"></div></div>
+    <div class="bar" style="margin-top:12px"><button class="btn" id="cT">Testează</button><button class="btn p" id="cS">Salvează</button>${c?'<button class="btn bad" id="cDel">Șterge</button>':''}</div>
+    <div class="term" id="cOut" style="height:auto;min-height:40px"></div>`);
+  const read=()=>Object.assign(n,{n:$('#cN').value.trim()||'Custom',to:$('#cTo').value.trim().toUpperCase()||'7E0',rx:$('#cRx').value.trim().toUpperCase(),q:$('#cQ').value.replace(/\s/g,'').toUpperCase(),f:$('#cF').value.trim()||'A',u:$('#cU').value.trim(),min:+$('#cMin').value||0,max:+$('#cMax').value||100,d:Math.max(0,Math.min(4,+$('#cD').value||0))});
+  $('#cT').onclick=async()=>{read();const o=$('#cOut');o.textContent='trimit '+n.to+': '+n.q+' ...';
+    const r=await req(n.q,{to:n.to,rx:n.rx});if(!r.m?.length){o.innerHTML='<span class="e">'+esc(r.err||'fără răspuns')+'</span>';return}
+    const g=compileCustom(n);o.innerHTML=r.m.map(x=>{const a=hexB(x.d);if(a[0]===0x7F)return'<span class="e">'+x.e+': refuzat (NRC '+hx2(a[2])+' '+esc(NRC[a[2]]||'')+')</span>';let v;try{v=g.f(a.slice(1+echoLen(n.q)))}catch(e){v=e.message}
+      return'<span class="o">'+x.e+': '+x.d.replace(/(..)/g,'$1 ')+'</span>\n= '+esc(typeof v==='number'?fmtV(g,v)+' '+n.u:v)}).join('\n');loadCustom()};
+  $('#cS').onclick=()=>{read();if(!/^[0-9A-F]{2,14}$/.test(n.q)){toast('Cerere hex invalidă');return}if(!c)cfg.custom.push(n);saveCfg();loadCustom();closeModal();lastWatchSig='';rebuildWatch();renderMore();toast('Salvat — îl găsești la „Adaugă” pe bord/grafic')};
+  if(c)$('#cDel').onclick=()=>{cfg.custom=cfg.custom.filter(x=>x!==c);const k='c_'+c.id;cfg.dash=cfg.dash.filter(x=>x!==k);cfg.chart=cfg.chart.filter(x=>x!==k);saveCfg();loadCustom();closeModal();rebuildWatch();renderMore()};
+}
+const NRC={0x10:'refuz general',0x11:'serviciu nesuportat',0x12:'subfuncție nesuportată',0x13:'lungime greșită',0x22:'condiții neîndeplinite',0x31:'în afara domeniului (ID greșit)',0x33:'acces securizat',0x7E:'nesuportat în sesiunea curentă',0x7F:'serviciu nesuportat în sesiunea curentă'};
+
+// ---------- Terminal ----------
+const termBuf=[];
+function termLog(s,c){termBuf.push([s,c]);if(termBuf.length>300)termBuf.shift();const t=$('#tmO');if(t){t.insertAdjacentHTML('beforeend',`<div class="${c}">${esc(s)}</div>`);t.scrollTop=t.scrollHeight}}
+function termResp(m){if(!String(m.tag).startsWith('t'))return;if(m.err&&!m.m.length)termLog('! '+m.err,'e');(m.m||[]).forEach(x=>termLog(x.e==='ELM'?x.d:x.e+': '+x.d.replace(/(..)(?!$)/g,'$1 '),x.d.startsWith('7F')?'e':'o'))}
+function subTerm(b){
+  b.innerHTML=`<div class="term" id="tmO">${termBuf.map(([s,c])=>`<div class="${c}">${esc(s)}</div>`).join('')}</div>
+    <div class="bar" style="margin-top:8px"><input type="text" id="tmI" placeholder="ex: 0100  ·  0902  ·  7E0:221234" autocapitalize="characters" style="flex:1"><button class="btn p" id="tmS">Trimite</button></div>
+    <p class="muted">Format: <b>CERERE</b> (către toate modulele, 7DF) sau <b>ADRESĂ:CERERE</b> (un singur modul, ex. 7E1:0100). Răspuns implicit la adresă+8, sau <b>7E0/7E8:22F190</b>. Comenzile <b>AT...</b> merg direct la ELM327 (ex. ATRV, ATDP).</p>`;
+  const go=()=>{const v=$('#tmI').value.trim().toUpperCase();if(!v)return;let to='7DF',rx='',q=v;
+    const m=v.match(/^([0-9A-F]{3,8})(?:\/([0-9A-F]{3,8}))?\s*[:>]\s*(.+)$/);if(m){to=m[1];rx=m[2]||'';q=m[3]}
+    q=q.replace(/\s/g,'');termLog('> '+(to!=='7DF'?to+':':'')+q,'i');
+    const tag='t'+(++reqSeq);if(!send({c:'req',tag,q,to,rx,win:0}))termLog('! adaptorul nu e conectat','e')};
+  $('#tmS').onclick=go;$('#tmI').onkeydown=e=>{if(e.key==='Enter')go()};
+  const t=$('#tmO');t.scrollTop=t.scrollHeight;
+}
+
+// ---------- Setari ----------
+function subSet(b){
+  b.innerHTML=`<div class="card"><h3>Motor (pentru calculul consumului)</h3>
+    <label class="f">Combustibil</label><select id="sFu">${Object.entries(FUEL).map(([k,v])=>`<option value="${k}" ${cfg.fuel===k?'selected':''}>${v.n}</option>`).join('')}</select>
+    <div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Capacitate cilindrică (L)</label><input type="number" step="0.1" id="sDi" value="${cfg.disp}"></div><div style="flex:1"><label class="f">Randament volumetric (%)</label><input type="number" id="sVe" value="${cfg.ve}"></div></div>
+    <p class="muted">Consumul se ia direct din ECU dacă mașina îl oferă (PID 5E); altfel se calculează din debitul de aer (MAF), sau din MAP+turație+capacitate. La diesel e nevoie de PID 5E sau lambda (44). Dacă diferă de cel real, ajustează randamentul volumetric.</p>
+    <button class="btn sm" id="sTr">Resetează consumul/distanța sesiunii</button></div>
+  <div class="card"><h3>Afișare</h3>
+    <div class="row" style="padding:6px 0;border:0"><div class="rn">Scală fixă pe grafic (min-max senzor)</div><label class="sw2"><input type="checkbox" id="sFy" ${cfg.fixedY?'checked':''}><span></span></label></div>
+    <label class="f">Format CSV</label><select id="sCsv"><option value="ro" ${cfg.csv==='ro'?'selected':''}>Excel românesc (; și virgulă zecimală)</option><option value="std" ${cfg.csv!=='ro'?'selected':''}>Standard (, și punct zecimal)</option></select></div>
+  <div class="card"><h3>Adaptor OBD (Bluetooth)</h3>
+    <div class="kv" style="margin-bottom:8px"><div>Adaptor</div><div>${st.esp?esc((Elm.dev?.name||'')+' · '+Elm.ver):'neconectat'}</div><div>Protocol</div><div>${esc(st.proto||'-')}</div></div>
+    <label class="f">Protocol mașină</label><select id="sPr">${[0,6,8,7,9,3,4,5,1,2].map(p=>`<option value="${p}" ${(+cfg.elmProto||0)===p?'selected':''}>${p?ELM_PROTO[p]:'Automat (recomandat)'}</option>`).join('')}</select>
+    <div class="bar" style="margin-top:10px">${st.esp?'<button class="btn" id="sDet">Reconectează mașina</button><button class="btn bad" id="sOff">Deconectează adaptorul</button>':'<button class="btn p" id="sBt">Conectează adaptorul</button>'}</div></div>
+  <div class="card"><h3>Mod demo</h3><p class="muted">Simulează o mașină ca să încerci aplicația fără adaptor.</p><button class="btn ${demo?'on':''}" id="sDm">${demo?'Oprește demo':'Pornește demo'}</button></div>
+  <div class="card"><h3>Resetare</h3><button class="btn bad" id="sRs">Resetează bordul și setările aplicației</button></div>`;
+  const num=(id,k)=>$(id).onchange=()=>{const v=parseFloat($(id).value);if(v>0){cfg[k]=v;saveCfg()}};
+  $('#sFu').onchange=()=>{cfg.fuel=$('#sFu').value;saveCfg();lastWatchSig='';rebuildWatch()};num('#sDi','disp');num('#sVe','ve');
+  $('#sTr').onclick=()=>{trip.dist=0;trip.fuel=0;toast('Sesiune resetată')};
+  $('#sFy').onchange=()=>{cfg.fixedY=$('#sFy').checked;saveCfg()};
+  $('#sCsv').onchange=()=>{cfg.csv=$('#sCsv').value;saveCfg()};
+  $('#sPr').onchange=()=>{const p=+$('#sPr').value;cfg.elmProto=p;saveCfg();send({c:'proto',p});toast('Protocol schimbat')};
+  if($('#sDet'))$('#sDet').onclick=()=>{send({c:'detect'});toast('Reconectez...')};
+  if($('#sOff'))$('#sOff').onclick=()=>{Elm.stop();renderMore()};
+  if($('#sBt'))$('#sBt').onclick=async()=>{await btConnect();renderMore()};
+  $('#sDm').onclick=()=>{setDemo(!demo);renderMore()};
+  $('#sRs').onclick=()=>{if(confirm('Sigur resetezi bordul, graficele și setările?')){localStorage.removeItem('obd.cfg');location.reload()}};
+}
+function subHelp(b){
+  b.innerHTML=`<div class="card"><h3>Cum mă conectez</h3><ol style="margin:0;padding-left:20px;line-height:1.6">
+    <li>Bagă adaptorul (ex. KONNWEI KW901) în mufa OBD de sub volan, pune contactul sau pornește motorul și apasă butonul ON al adaptorului.</li>
+    <li><b>Nu</b> îl împerechea din setările Bluetooth ale telefonului. Dacă e deja conectat la Car Scanner sau altă aplicație, închide-o.</li>
+    <li>Apasă <b>Conectează Bluetooth</b> și alege adaptorul din listă (apare de obicei ca „KONNWEI”, „OBDII”, „IOS-Vlink” sau „V-LINK”).</li>
+    <li>Prima conectare la mașină durează câteva secunde (caută protocolul).</li></ol></div>
+  <div class="card"><h3>Ce telefon îmi trebuie</h3><p class="muted" style="margin:0"><b>Android:</b> browserul Chrome (merge direct). Instalează aplicația din meniu → „Adaugă pe ecranul de pornire”, ca să se deschidă ca o aplicație și să meargă și fără internet.<br><b>iPhone:</b> Safari nu are Bluetooth pentru pagini web. Instalează browserul gratuit <b>Bluefy</b> din App Store și deschide adresa aplicației în el.</p></div>
+  <div class="card"><h3>Ce înseamnă</h3><div class="kv">
+    <div>Live</div><div>Bord cu oricâte valori, ceasuri sau cifre mari. „Editează” ca să muți / ștergi / mărești.</div>
+    <div>Grafic</div><div>Compari oricâte valori în timp real, separat sau suprapus.</div>
+    <div>Toate</div><div>Toți senzorii pe care îi oferă mașina ta. ★ = pe bord, ∿ = pe grafic.</div>
+    <div>Erori</div><div>Citire / ștergere coduri de la toate modulele, freeze frame.</div>
+    <div>⚙</div><div>Valoare calculată de aplicație (consum, cuplu, putere).</div></div></div>
+  <div class="card"><h3>Viteză</h3><p class="muted" style="margin:0">Un adaptor ELM327 Bluetooth dă de obicei 10-25 citiri pe secundă, împărțite între valorile afișate. Cu cât urmărești mai puține valori deodată, cu atât se actualizează mai des. Pagina „Toate” citește tot, deci e mai lentă.</p></div>
+  <div class="card"><h3>Compatibilitate</h3><p class="muted" style="margin:0">Toate protocoalele OBD-II suportate de adaptor: CAN (aproape toate mașinile de după 2008) și K-line / KWP2000 (mașini mai vechi). Pe K-line citirea e mai lentă (~4-8 valori/s) și PID-urile personalizate cu adresă de modul nu sunt disponibile.</p></div>`;
+}
+// =====================================================================
+//  DEMO - masina simulata (aceleasi cai de date ca adaptorul real)
+// =====================================================================
+const Sim={g:0,watch:[],i:0,timer:null,s:null,
+  start(){this.s={t:0,spd:0,rpm:800,thr:0,cool:28,oil:24,cat:200,lt:2.3,st:0,fuel:62,run:0};this.last=now();this.timer=setInterval(()=>this.tick(),25);
+    setTimeout(()=>onMsg({t:'st',conn:true,det:false,proto:'DEMO CAN 11bit 500k',v:14.1,rate:18,fw:'demo',force:0}),300)},
+  stop(){clearInterval(this.timer);this.timer=null},
+  cmd(o){if(o.c==='watch'){this.watch=o.items;this.g=o.g;this.i=0}
+    else if(o.c==='req'){setTimeout(()=>{const r=this.resp(o.q,o.to);onMsg({t:'r',tag:o.tag,m:r?r.map(d=>({e:'7E8',d})):[],err:r?undefined:'fara raspuns'})},40+Math.random()*80)}
+    else if(o.c==='status')onMsg({t:'st',conn:true,det:false,proto:'DEMO CAN 11bit 500k',v:14.1,rate:40,fw:'demo',force:0})},
+  tick(){
+    const t=now(),dt=(t-this.last)/1000;this.last=t;const s=this.s;s.t+=dt;s.run+=dt;
+    const ph=s.t%45;s.thr=ph<6?0:ph<15?65:ph<28?20:ph<38?0:0;
+    s.spd=Math.max(0,s.spd+(s.thr/100*18-0.04*s.spd-(s.thr<1?(ph>38?9:3):0))*dt);
+    const ratio=[7,12,18,25,32][s.spd<15?0:s.spd<32?1:s.spd<52?2:s.spd<75?3:4];
+    const tr=s.spd>3?Math.max(850,s.spd/ratio*1000):800+s.thr*25;s.rpm+=(tr-s.rpm)*Math.min(1,dt*6);
+    s.cool+=(90-s.cool)*dt*0.02;s.oil+=(s.cool-4-s.oil)*dt*0.02;s.cat+=(300+s.thr*6+s.rpm/20-s.cat)*dt*0.1;
+    s.st+=(Math.random()-0.5)*dt*8;s.st*=0.98;s.fuel-=dt*0.0005;
+    for(let n=0;n<2&&this.watch.length;n++){const idx=this.i%this.watch.length;this.i++;const it=this.watch[idx];
+      const r=this.resp(it.q,it.to);if(r)onMsg({t:'w',g:this.g,i:idx,e:'7E8',d:r[0]})}
+    if(Math.random()<0.02)onMsg({t:'st',conn:true,det:false,proto:'DEMO CAN 11bit 500k',v:13.9+Math.random()*0.3,rate:40,fw:'demo',force:0});
+  },
+  SUPP:[0x01,0x03,0x04,0x05,0x06,0x07,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x14,0x15,0x1C,0x1F,0x20,0x21,0x24,0x2E,0x2F,0x31,0x33,0x3C,0x40,0x42,0x43,0x44,0x45,0x46,0x47,0x49,0x4A,0x4C,0x51,0x5C],
+  resp(q,to){
+    const b=hexB(q),s=this.s,r=x=>Math.round(x),c=(v,lo=0,hi=255)=>Math.max(lo,Math.min(hi,r(v))),w=v=>{v=c(v,0,65535);return[v>>8,v&255]};
+    if(to&&to!=='7DF'&&to!=='7E0')return null;
+    if(b[0]===1){const p=b[1];let d=null;
+      if(p%0x20===0){const bm=[0,0,0,0];this.SUPP.forEach(x=>{if(x>p&&x<=p+32){const i=x-p-1;bm[i>>3]|=0x80>>(i&7)}});if(!bm.some(Boolean)&&p)return null;d=bm}
+      else{const load=12+s.thr*0.8+Math.random()*2,map=28+load*0.72,maf=map*1000/(287.05*(303))*0.0016*(s.rpm/120)*0.85*1000;
+        d={1:[0x82,0x07,0x65,0x04],3:[2,0],4:[c(load*2.55)],5:[c(s.cool+40)],6:[c(s.st*1.28+128)],7:[c(3.1*1.28+128)],0x0B:[c(map)],0x0C:w(s.rpm*4+Math.random()*12),0x0D:[c(s.spd)],0x0E:[c((14+s.rpm/600-load/12+64)*2)],
+          0x0F:[c(30+40)],0x10:w(maf*100),0x11:[c((s.thr*0.85+12)*2.55)],0x14:[c((0.45+0.4*Math.sin(s.t*6))*200),c(s.st*1.28+128)],0x15:[c(0.68*200+Math.random()*4),255],0x1C:[6],0x1F:w(s.run),0x21:[0,12],
+          0x24:[...w(32768*(s.thr<1&&s.spd>10?1.9:1+(Math.random()-0.5)*0.03)),...w(3.3/8*65536)],0x2E:[c(20)],0x2F:[c(s.fuel*2.55)],0x31:[0x04,0xD2],0x33:[100],0x3C:w((s.cat+40)*10),0x42:w(14100+Math.random()*80),0x43:w(load*2.55*0.9),
+          0x44:w(32768*(s.thr<1&&s.spd>10?1.99:1)),0x45:[c(s.thr*2.55)],0x46:[c(22+40)],0x47:[c((s.thr*0.85+12)*2.55)],0x49:[c((s.thr*0.8+15)*2.55)],0x4A:[c((s.thr*0.4+7)*2.55)],0x4C:[c(s.thr*2.55)],0x51:[1],0x5C:[c(s.oil+40)]}[p]}
+      return d?['41'+hx2(p)+bHex(d)]:null}
+    if(b[0]===3)return['4302'+'0133'+'0420'];
+    if(b[0]===7)return['470101'+'71'];
+    if(b[0]===0x0A)return['4A00'];
+    if(b[0]===4)return['44'];
+    if(b[0]===2){if(b[1]===2)return['420200'+'0133'];const d=this.resp('01'+hx2(b[1]));return d?['42'+hx2(b[1])+'00'+d[0].slice(4)]:null}
+    if(b[0]===9){if(b[1]===2)return['490201'+bHex([...'UU1DEMO0000123456'].map(x=>x.charCodeAt(0)))];if(b[1]===0x0A)return['490A01'+bHex([...'ECM-EngineControl'].map(x=>x.charCodeAt(0)))];if(b[1]===4)return['490401'+bHex([...'DEMO-CAL-0001   '].map(x=>x.charCodeAt(0)))];return null}
+    if(b[0]===0x22)return['7F2231'];
+    return null;
+  }};
+function setDemo(on){
+  if(on===demo)return;demo=on;
+  if(on){Elm.stop();st.esp=true;SUP=new Set();supKnown=false;Sim.start();lastWatchSig='';rebuildWatch();toast('Mod demo pornit')}
+  else{Sim.stop();st.car=false;st.esp=false;SUP=new Set(LS.get('sup',[]));supKnown=SUP.size>0;toast('Mod demo oprit')}
+  updHdr();
+}
+// =====================================================================
+//  Pornire + bucla de desenare
+// =====================================================================
+function connModal(){
+  const bt=!!navigator.bluetooth;
+  modal('Conexiune',`<div class="kv"><div>Adaptor</div><div>${demo?'DEMO':st.esp?'<b class="ok">'+esc(Elm.dev?.name||'conectat')+'</b> · '+esc(Elm.ver):'<b class="bd">neconectat</b>'}</div><div>Mașină</div><div>${st.car?'<b class="ok">conectată</b>':st.det?'<b class="wn">caut protocolul...</b>':'<b class="wn">nu răspunde</b>'}</div><div>Protocol</div><div>${esc(st.proto||'-')}</div><div>Viteză citire</div><div>${(st.rate||0).toFixed(1)} răspunsuri/s</div><div>Valori urmărite</div><div>${watchList.length} PID-uri</div></div>
+   ${bt?'':'<p class="wn">Browserul acesta nu are Bluetooth. Pe Android deschide aplicația în <b>Chrome</b>. Pe iPhone instalează browserul gratuit <b>Bluefy</b> și deschide adresa în el.</p>'}
+   ${bt&&!window.isSecureContext?'<p class="wn">Bluetooth merge doar dacă aplicația e deschisă de pe o adresă https://.</p>':''}
+   <div class="bar" style="margin-top:12px">${st.esp&&!demo?'<button class="btn" id="cDet">Reconectează mașina</button><button class="btn bad" id="cOff">Deconectează</button>':'<button class="btn p" id="cBt" '+(bt?'':'disabled')+'>Conectează adaptorul Bluetooth</button>'}<button class="btn ${demo?'on':''}" id="cDm">${demo?'Oprește demo':'Mod demo'}</button></div>
+   <p class="muted">Pune contactul și pornește adaptorul, apoi alege-l din listă. Nu îl împerechea din setările Bluetooth ale telefonului și închide Car Scanner dacă e deschis.</p>`);
+  if($('#cBt'))$('#cBt').onclick=()=>{closeModal();btConnect()};
+  if($('#cDet'))$('#cDet').onclick=()=>{send({c:'detect'});closeModal();toast('Reconectez...')};
+  if($('#cOff'))$('#cOff').onclick=()=>{Elm.stop();closeModal()};
+  $('#cDm').onclick=()=>{setDemo(!demo);closeModal()};
+}
+$('#pill').onclick=connModal;
+$('#cbGo').onclick=()=>btConnect();
+$('#cbDemo').onclick=()=>setDemo(true);
+let lastUi=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(ts-lastUi<70)return;lastUi=ts;
+  if(view==='live')updDash();
+  else if(view==='chart')drawCharts();
+  else if(view==='all')updAll();
+  else if(view==='more'&&moreSub==='perf')updPerf();
+  if(rec.on&&$('#rcN')){$('#rcN').textContent=rec.rows.length;$('#rcDur').textContent=((now()-rec.t0)/1000).toFixed(0)+' s'}
+}
+setInterval(updHdr,1000);
+window.addEventListener('resize',()=>{if(view==='chart')drawCharts()});
+{const s=LS.get('sup',[]);if(s.length){SUP=new Set(s);supKnown=true}}
+renderDash();updHdr();requestAnimationFrame(frame);
+if(new URLSearchParams(location.search).has('demo'))setDemo(true);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
